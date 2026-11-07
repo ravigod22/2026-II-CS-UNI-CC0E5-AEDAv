@@ -27,5 +27,7 @@ void DemoHashTable();
 void DemoMerkleTree();
 /** @brief Demostración de posicionamiento directo en consola con `gotoxy`. */
 void DemoGotoxy();
+/** @brief Demostración de punteros a funciones (directo, arreglo y `map`). */
+void DemoPointersToFunctions();
 
 #endif // __DEMOS_H__

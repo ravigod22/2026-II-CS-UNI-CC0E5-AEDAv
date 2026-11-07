@@ -15,13 +15,14 @@ using namespace std;
  * @return Código de salida del programa (`0` si finaliza correctamente).
  */
 int main() {
-    DemoVector();
-    DemoRaceCondition();
-    DemoLinkedList();
-    DemoHeap();
-    DemoBinaryTree();
-    DemoHashTable();
-    DemoMerkleTree();
-    DemoGotoxy();
+    // DemoVector();
+    // DemoRaceCondition();
+    // DemoLinkedList();
+    // DemoHeap();
+    // DemoBinaryTree();
+    // DemoHashTable();
+    // DemoMerkleTree();
+    // DemoGotoxy();
+    DemoPointersToFunctions();
     return 0;
 }
