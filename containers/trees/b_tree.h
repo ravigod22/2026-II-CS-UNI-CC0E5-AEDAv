@@ -172,6 +172,7 @@ bool BaseBTree<Traits, Mixins...>::remove(const value_type& value) {
     if (m_pRoot->empty()) {
         Page* old = m_pRoot;
         m_pRoot = old->child(0);       // nullptr si era hoja
+        if (m_pRoot) m_pRoot->setParent(nullptr);
         old->setChild(0, nullptr);     // para que el destructor no libere al nuevo root
         delete old;
     }

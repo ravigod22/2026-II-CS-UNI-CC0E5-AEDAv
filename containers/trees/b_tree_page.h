@@ -16,7 +16,6 @@
 #include "../core/general_node.h"
 #include "../core/general_iterator.h"
 #include "../core/general_container.h"   // AscendingTraits, DescendingTraits
-#include "../vector.h"   // Vector del repo: pila del iterador
 
 // ============================================================================
 // 1. Página
@@ -29,6 +28,8 @@
  * Guarda hasta `order` claves y `order + 1` hijos: una posición más de lo permitido
  * para poder insertar primero y dividir después (estado de desborde temporal).
  * Una página es hoja si no tiene hijo en la posición 0.
+ * Cada página conoce a su padre (`m_parent`): así el iterador puede subir
+ * sin usar una pila (igual que `BinaryTreeNode` en `binary_tree.h`).
  */
 template <typename T>
 class BTreePage {
@@ -41,6 +42,13 @@ private:
     size_t   m_size     = 0;        /**< Número actual de claves. */
     Node*    m_keys     = nullptr;  /**< Claves ordenadas: capacidad `m_order`. */
     MySelf** m_children = nullptr;  /**< Hijos: capacidad `m_order + 1`. */
+    MySelf*  m_parent   = nullptr;  /**< Página padre (`nullptr` en la raíz). */
+
+    /** @brief Coloca `page` como hijo `i` y le dice que esta página es su padre. */
+    void link(size_t i, MySelf* page) {
+        m_children[i] = page;
+        if (page) page->m_parent = this;
+    }
 
 public:
     BTreePage(size_t order) : m_order(order) {
@@ -72,7 +80,16 @@ public:
     Node&       key(size_t i)         { return m_keys[i]; }
     const Node& key(size_t i)   const { return m_keys[i]; }
     MySelf*     child(size_t i) const { return m_children[i]; }
-    void        setChild(size_t i, MySelf* page) { m_children[i] = page; }
+    MySelf*     parent()        const { return m_parent; }
+    void        setChild(size_t i, MySelf* page) { link(i, page); }
+    void        setParent(MySelf* page)          { m_parent = page; }
+
+    /** @brief Posición de `page` entre los hijos de esta página (`size()+1` si no es hijo). */
+    size_t childIndex(const MySelf* page) const {
+        for (size_t i = 0; i <= m_size; ++i)
+            if (m_children[i] == page) return i;
+        return m_size + 1;
+    }
 
     /**
      * @brief Búsqueda binaria: primera posición cuya clave NO es menor que `value`
@@ -98,8 +115,8 @@ public:
             m_keys[j] = m_keys[j - 1];
         for (size_t j = m_size + 1; j > i + 1; --j)
             m_children[j] = m_children[j - 1];
-        m_keys[i]         = node;
-        m_children[i + 1] = rightChild;
+        m_keys[i] = node;
+        link(i + 1, rightChild);
         ++m_size;
     }
 
@@ -137,7 +154,7 @@ public:
         for (size_t j = 0; j < right->m_size; ++j)
             right->m_keys[j] = left->m_keys[mid + 1 + j];
         for (size_t j = 0; j <= right->m_size; ++j) {
-            right->m_children[j] = left->m_children[mid + 1 + j];
+            right->link(j, left->m_children[mid + 1 + j]);
             left->m_children[mid + 1 + j] = nullptr;
         }
         Node up = left->m_keys[mid];
@@ -161,7 +178,7 @@ public:
         for (size_t j = c->m_size + 1; j > 0; --j)
             c->m_children[j] = c->m_children[j - 1];
         c->m_keys[0]     = m_keys[i - 1];
-        c->m_children[0] = l->m_children[l->m_size];
+        c->link(0, l->m_children[l->m_size]);
         ++c->m_size;
 
         m_keys[i - 1] = l->m_keys[l->m_size - 1];
@@ -180,7 +197,7 @@ public:
         MySelf* c = m_children[i];
         MySelf* r = m_children[i + 1];
         c->m_keys[c->m_size]         = m_keys[i];
-        c->m_children[c->m_size + 1] = r->m_children[0];
+        c->link(c->m_size + 1, r->m_children[0]);
         ++c->m_size;
 
         m_keys[i] = r->m_keys[0];
@@ -207,13 +224,13 @@ public:
         for (size_t j = 0; j < r->m_size; ++j)
             l->m_keys[l->m_size + 1 + j] = r->m_keys[j];
         for (size_t j = 0; j <= r->m_size; ++j) {
-            l->m_children[l->m_size + 1 + j] = r->m_children[j];
+            l->link(l->m_size + 1 + j, r->m_children[j]);
             r->m_children[j] = nullptr;
         }
         l->m_size += 1 + r->m_size;
         r->m_size = 0;
         remove(i);      // quita la clave i y el puntero a r (hijo i+1)
-        delete r;         // r ya no tiene hijos: se libera solo la página
+        delete r;       // r ya no tiene hijos: se libera solo la página
     }
 };
 
@@ -225,10 +242,8 @@ public:
  * @class BTreeIterator
  * @brief Recorre las claves del árbol B en orden ascendente según `Compare`.
  *
- * Usa una pila (un `Vector` del repo) donde cada nodo guarda:
- *   - valor (`getValue()`): la página,
- *   - ref   (`getRef()`)  : el índice de la próxima clave a visitar en esa página.
- * El tope de la pila (último elemento) es siempre la clave actual (`m_ptr`).
+ * No usa estructuras adicionales: solo guarda la página actual y el índice de la
+ * clave actual. Para avanzar baja por los hijos o sube por `parent()`.
  */
 template <typename T>
 class BTreeIterator : public GeneralIterator<BTreeIterator<T>, GeneralNode<T>> {
@@ -237,21 +252,19 @@ public:
     using Page   = BTreePage<T>;
     using Parent::m_ptr;
 private:
-    Vector<VectorAscTraits<Page*>> m_stack;   /**< Pila de (página, índice). */
+    Page*  m_page  = nullptr;   /**< Página de la clave actual. */
+    size_t m_index = 0;         /**< Índice de la clave actual dentro de `m_page`. */
 
-    /** @brief Baja por el hijo más a la izquierda apilando cada página visitada. */
+    /** @brief Baja desde `page` siempre por el hijo 0 hasta llegar a una hoja. */
     void goLeft(Page* page) {
-        while (page) {
-            m_stack.push_back(page, 0);   // valor = página, ref = índice 0
+        while (!page->isLeaf())
             page = page->child(0);
-        }
+        m_page  = page;
+        m_index = 0;
     }
-    /** @brief Hace que `m_ptr` apunte a la clave del tope de la pila (o `nullptr` si terminó). */
+    /** @brief Hace que `m_ptr` apunte a la clave actual (o `nullptr` si terminó). */
     void update() {
-        if (m_stack.size() == 0) { m_ptr = nullptr; return; }
-        Page*  page = m_stack[m_stack.size() - 1].getValue();
-        size_t idx  = m_stack[m_stack.size() - 1].getRef();
-        m_ptr = &page->key(idx);
+        m_ptr = m_page ? &m_page->key(m_index) : nullptr;
     }
 public:
     /** @brief Construye un iterador al menor elemento de `root` (o `end()` si `root` es nulo/vacío). */
@@ -263,17 +276,28 @@ public:
     /**
      * @brief Avanza a la siguiente clave en orden.
      *
-     * Tras visitar la clave `idx` de `page`, lo siguiente es el subárbol `idx+1`
-     * (todo lo que está entre la clave `idx` y la `idx+1`) y luego la clave `idx+1`.
+     *  1. Página interna: lo siguiente es lo más a la izquierda del hijo `m_index + 1`.
+     *  2. Hoja con más claves: la siguiente clave de la misma hoja.
+     *  3. Hoja terminada: subir por `parent()` hasta llegar desde un hijo `i` que
+     *     tenga clave `i` en el padre (esa es la siguiente). Si se llega a la raíz, fin.
      */
     BTreeIterator& operator++() {
-        if (m_stack.size() == 0) return *this;
-        Page*  page = m_stack[m_stack.size() - 1].getValue();
-        size_t idx  = m_stack[m_stack.size() - 1].getRef();
-        m_stack.pop_back();
-        if (idx + 1 < page->size())
-            m_stack.push_back(page, idx + 1);
-        goLeft(page->child(idx + 1));
+        if (!m_page) return *this;
+
+        if (!m_page->isLeaf()) {                          // caso 1
+            goLeft(m_page->child(m_index + 1));
+        } else if (m_index + 1 < m_page->size()) {        // caso 2
+            ++m_index;
+        } else {                                          // caso 3
+            Page* page = m_page;
+            m_page = nullptr;
+            while (page->parent()) {
+                Page*  up = page->parent();
+                size_t i  = up->childIndex(page);
+                if (i < up->size()) { m_page = up; m_index = i; break; }
+                page = up;
+            }
+        }
         update();
         return *this;
     }
