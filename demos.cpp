@@ -23,6 +23,7 @@
 #include "containers/trees/avl_tree.h"
 #include "containers/hash_table.h"
 #include "containers/trees/merkle_tree.h"
+#include "containers/trees/b_tree.h"
 #include "utilities/print_colored.h"
 #include "utilities/gotoxy.h"
 #include "utilities/render.h"
@@ -916,4 +917,65 @@ void DemoPointersToFunctions(){
     cin >> ope;
     rpta = m2[static_cast<OPE_TYPE>(ope)](x,y);
     cout << "Suma (map con enum): " << rpta << endl;
+}
+
+// Datos tomados de containers/MainArbolB.cpp (versión original del profesor)
+static const char* BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
+static const char* BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
+
+template <typename BTreeT>
+void TestBTree(BTreeT& bt, const string& filename) {
+    // 1. Inserción: cada clave con ref = i*i (como en MainArbolB.cpp)
+    for (int i = 0; BT_KEYS_INSERT[i]; ++i)
+        bt.push_back(BT_KEYS_INSERT[i], Ref(i) * i);
+    bt.push_back('D', 999);   // repetida: se ignora (claves únicas)
+    cout << "Orden " << bt.order() << " | claves: " << bt.size()
+         << " | altura: " << bt.height() << "\n";
+    bt.print_tree(cout);
+
+    // 2. Recorrido en orden (Printable / Callable)
+    cout << "\nEn orden (operator<<): " << bt << "\n";
+    cout << "En orden (call(PrintNode)): ";
+    bt.call(PrintNode<typename BTreeT::Node>, cout);
+    cout << "\n";
+
+    // 3. Búsqueda
+    for (char c : string("Aa0z!")) {
+        auto node = bt.find(c);
+        cout << "find('" << c << "'): ";
+        if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
+        else      cout << "no existe\n";
+    }
+
+    // 4. Escritura en archivo y lectura (Readable)
+    init_directories();
+    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
+    { ofstream of(file_path); of << bt; }
+    BTreeT copia(bt.order());
+    { ifstream in(file_path); in >> copia; }
+    cout << "Leído desde " << file_path << ": " << copia.size() << " claves\n";
+
+    // 5. Eliminación: se muestran los primeros pasos y luego el resto en silencio
+    cout << "\n";
+    PrintColored(cout, "Eliminando claves:", Color::Green);
+    for (int i = 0; BT_KEYS_REMOVE[i]; ++i) {
+        bt.remove(BT_KEYS_REMOVE[i]);
+        if (i < 3) {
+            cout << "Tras eliminar '" << BT_KEYS_REMOVE[i] << "' (altura " << bt.height() << "):\n";
+            bt.print_tree(cout);
+        }
+    }
+    cout << "Tras eliminar todas: claves = " << bt.size() << ", altura = " << bt.height() << "\n";
+}
+
+void DemoBTree() {
+    cout << "\n";
+    cout << styled(" █ Pruebas para BTree (orden 3, ascendente) ").pure_black().bg_bright_yellow() << "\n\n";
+    BTree<BTreeAscTraits<char>> asc(3);
+    TestBTree(asc, "btree_asc.txt");
+
+    cout << "\n";
+    cout << styled(" █ Pruebas para BTree (orden 5, descendente) ").pure_black().bg_bright_yellow() << "\n\n";
+    BTree<BTreeDescTraits<char>> desc(5);
+    TestBTree(desc, "btree_desc.txt");
 }
