@@ -33,5 +33,7 @@ void DemoPointersToFunctions();
 void DemoBTree();
 /** @brief Demostración del árbol B+ (`BPlusTree`). */
 void DemoBPlusTree();
+/** @brief Escribe y lee desde archivo todos los contenedores, con int y string. */
+void DemoReadFile();
 
 #endif // __DEMOS_H__

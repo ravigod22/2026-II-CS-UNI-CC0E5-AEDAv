@@ -986,33 +986,57 @@ void TestEmptyTree() {
     cout << "begin() == end(): " << (emptyTree.begin() == emptyTree.end()) << endl;
 }
 
-// Escritura, copia/movimiento, clear, lectura desde archivo y árbol vacío
-template <typename Tree>
-void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
-
+// Escribe el contenedor en un archivo y lo vuelve a leer en uno nuevo
+template <typename Container>
+void TestReadFile(const Container& container, const string& name, const string& filename) {
     init_directories();
     std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
     ofstream of(file_path);
-    of << tree;
+    of << container;
     of.close();
 
-    TestTreeCopyAndClear(tree, treeName);
-
-    // --------------------------------------------------
-    // FILE READING
-    // --------------------------------------------------
-
-    cout << "-- PRUEBAS DE LECTURA --\n";
-
-    Tree loadedTree;
-
+    Container loaded;
     ifstream in(file_path);
-    in >> loadedTree;
+    in >> loaded;
     in.close();
 
-    cout << treeName << " leido desde " << file_path << ":\n" << loadedTree << endl;
+    cout << name << " escrito: " << container << endl;
+    cout << name << " leido:   " << loaded << endl;
+}
 
+// Lectura desde archivo, copia/movimiento, clear y árbol vacío
+template <typename Tree>
+void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
+    TestReadFile(tree, treeName, filename);
+    TestTreeCopyAndClear(tree, treeName);
     TestEmptyTree<Tree>();
+}
+
+// Mismo contenedor con int y con string (con espacios y comas)
+template <template <typename> class Container, template <typename> class Traits>
+void TestReadFileIntString(const string& name) {
+    Container<Traits<TX>> numbers;
+    InsertElements(numbers, {{50, 5}, {20, 2}, {80, 8}, {10, 1}, {30, 3}});
+    TestReadFile(numbers, name + "<int>", name + "_int.txt");
+
+    Container<Traits<string>> words;
+    InsertElements(words, {{"hola mundo", 1}, {"b,c", 2}, {"zeta", 3}, {"arbol", 4}});
+    TestReadFile(words, name + "<string>", name + "_string.txt");
+    cout << endl;
+}
+
+void DemoReadFile() {
+    cout << styled(" █ Leer archivo en todos los contenedores ").pure_black().bg_bright_yellow() << "\n\n";
+    TestReadFileIntString<Vector, VectorAscTraits>("Vector");
+    TestReadFileIntString<LinkedList, LinkedListAscTraits>("LinkedList");
+    TestReadFileIntString<DoubleLinkedList, DoubleLinkedListAscTraits>("DoubleLinkedList");
+    TestReadFileIntString<CircularLinkedList, LinkedListAscTraits>("CircularLinkedList");
+    TestReadFileIntString<CircularDoubleLinkedList, DoubleLinkedListAscTraits>("CircularDoubleLinkedList");
+    TestReadFileIntString<Heap, HeapAscTraits>("Heap");
+    TestReadFileIntString<BinaryTree, BinaryTreeAscTraits>("BinaryTree");
+    TestReadFileIntString<AVLTree, BinaryTreeAscTraits>("AVLTree");
+    TestReadFileIntString<BTree, BTreeAscTraits>("BTree");
+    TestReadFileIntString<BPlusTree, BPlusTreeAscTraits>("BPlusTree");
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original

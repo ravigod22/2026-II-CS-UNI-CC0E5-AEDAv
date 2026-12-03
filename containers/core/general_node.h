@@ -6,7 +6,10 @@
 
 #ifndef __GENERAL_NODE_H__
 #define __GENERAL_NODE_H__
+#include <iomanip>
 #include <iostream>
+#include <string>
+#include <type_traits>
 #include "../../types.h" // Ref
 
 /**
@@ -45,16 +48,26 @@ public:
 
     using Delim = std::istream::char_type;
 
+private:
+    /** @brief Los `string` van entre comillas para poder leerlos con espacios y comas. */
+    template <typename U>
+    static decltype(auto) elem(U& val) {
+        if constexpr (std::is_same_v<std::remove_const_t<U>, std::string>) return std::quoted(val);
+        else return (val);
+    }
+
+public:
+
     /** @brief Serializa el nodo con formato `(valor,ref)` en un flujo de salida. */
     friend std::ostream &operator <<(std::ostream &os, const GeneralNode<T> &node) {
-        os << "(" << node.getValue() << "," << node.getRef() << ")";
+        os << "(" << elem(node.m_value) << "," << node.getRef() << ")";
         return os;
     }
 
     /** @brief Deserializa un nodo con formato `(valor,ref)` desde un flujo de entrada. */
     friend std::istream &operator >>(std::istream &is, GeneralNode<T> &node){
         Delim d;
-        is >> d >> node.m_value >> d >> node.m_ref >> d;
+        is >> d >> elem(node.m_value) >> d >> node.m_ref >> d;
         return is;
     }
 };
