@@ -1,7 +1,7 @@
 /**
  * @file b_tree_page.h
  * @ingroup containers
- * @brief Página (nodo) del árbol B y su iterador in-order.
+ * @brief Página (nodo) del árbol B, su iterador in-order y los Traits del árbol.
  *
  * Aquí está la lógica LOCAL de un nodo: buscar posición, insertar/quitar claves,
  * dividir (split), pedir prestado (borrow) y fusionar (merge) hijos.
@@ -15,6 +15,7 @@
 #define __B_TREE_PAGE_H__
 #include "../core/general_node.h"
 #include "../core/general_iterator.h"
+#include "../core/general_container.h"   // AscendingTraits, DescendingTraits
 #include "../vector.h"   // Vector del repo: pila del iterador
 
 // ============================================================================
@@ -277,5 +278,21 @@ public:
         return *this;
     }
 };
+
+// ============================================================================
+// 3. Traits
+// ============================================================================
+
+template <typename T>
+struct BTreeTraits {
+    using Node            = GeneralNode<T>;
+    using ForwardIterator = BTreeIterator<T>;
+};
+
+template <typename T>
+struct BTreeAscTraits : public AscendingTraits<T>, public BTreeTraits<T> {};
+
+template <typename T>
+struct BTreeDescTraits : public DescendingTraits<T>, public BTreeTraits<T> {};
 
 #endif // __B_TREE_PAGE_H__

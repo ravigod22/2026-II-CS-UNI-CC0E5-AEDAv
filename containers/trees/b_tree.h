@@ -4,9 +4,10 @@
  * @brief Árbol B (B-Tree) genérico y thread-safe sobre la arquitectura `core/` (Traits + Mixins).
  *
  * Organización:
- *  - `b_tree_page.h` : `BTreePage` (lógica local de un nodo: split, borrow, merge) y
- *                      `BTreeIterator` (recorrido in-order).
- *  - `b_tree.h`      : Traits + `BaseBTree`, el contenedor. Decide CUÁNDO dividir o
+ *  - `b_tree_page.h` : `BTreePage` (lógica local de un nodo: split, borrow, merge),
+ *                      `BTreeIterator` (recorrido in-order) y los Traits
+ *                      (`BTreeTraits`, `BTreeAscTraits`, `BTreeDescTraits`).
+ *  - `b_tree.h`      : `BaseBTree`, el contenedor. Decide CUÁNDO dividir o
  *                      fusionar y se conecta con `GeneralContainer` (mutex, mixins,
  *                      push_back, clear, begin, end).
  *
@@ -28,20 +29,8 @@
 #include "b_tree_page.h"
 
 // ============================================================================
-// Traits y contenedor
+// Contenedor
 // ============================================================================
-
-template <typename T>
-struct BTreeTraits {
-    using Node            = GeneralNode<T>;
-    using ForwardIterator = BTreeIterator<T>;
-};
-
-template <typename T>
-struct BTreeAscTraits : public AscendingTraits<T>, public BTreeTraits<T> {};
-
-template <typename T>
-struct BTreeDescTraits : public DescendingTraits<T>, public BTreeTraits<T> {};
 
 template <typename Traits, template <typename> typename... Mixins>
 class BaseBTree;
