@@ -28,6 +28,7 @@
 #include "containers/trees/b_tree.h"
 #include "containers/trees/b_plus_tree.h"
 #include "containers/graphs/graph.h"
+#include "containers/trees/r_tree.h"
 #include "utilities/print_colored.h"
 #include "utilities/gotoxy.h"
 #include "utilities/render.h"
@@ -1178,6 +1179,74 @@ void DemoGraph() {
     rutas.print_graph(cout);
     TestAStar(rutas, string("A"), string("D"), PorKm, SinHeuristica<string>, "Por km     ");
     TestAStar(rutas, string("A"), string("D"), PorMinutos, SinHeuristica<string>, "Por minutos");
+}
+
+// R-Tree: lugares de un mapa de 100 x 100 (puntos y rectángulos)
+template <typename Tree>
+void InsertMapPlaces(Tree& tree) {
+    using Box = typename Tree::Box;
+    tree.insert(Box(10, 80), "Colegio");
+    tree.insert(Box(25, 70), "Hospital");
+    tree.insert(Box(40, 85), "Mercado");
+    tree.insert(Box(15, 55), "Banco");
+    tree.insert(Box(70, 80), "Comisaria");
+    tree.insert(Box(85, 90), "Biblioteca");
+    tree.insert(Box(60, 60), "Cine");
+    tree.insert(Box(90, 65), "Farmacia");
+    tree.insert(Box(20, 20), "Grifo");
+    tree.insert(Box(35, 30), "Panaderia");
+    tree.insert(Box(75, 25), "Museo");
+    tree.insert(Box(50, 5, 70, 20), "Estadio");
+    tree.insert(Box(45, 35, 60, 50), "Parque");
+    tree.insert(Box(5, 30, 18, 45), "Lago");
+    tree.insert(Box(78, 40, 95, 55), "Universidad");
+    tree.insert(Box(50, 75), "Plaza");
+    tree.insert(Box(55, 78), "Iglesia");
+    tree.insert(Box(30, 50), "Teatro");
+    tree.insert(Box(80, 10), "Hotel");
+    tree.insert(Box(88, 5, 99, 30), "Aeropuerto");
+}
+
+template <typename Entry>
+void PrintEntry(const Entry& entry, ostream& os) {
+    os << entry.value << " ";
+}
+
+template <typename Node>
+bool IsArea(Node& node) {
+    return node.getValue().box.area() > 0;
+}
+
+template <typename Node, typename T>
+void ShiftBox(Node& node, T dx, T dy) {
+    auto& b = node.value().box;
+    b.minX += dx; b.maxX += dx;
+    b.minY += dy; b.maxY += dy;
+}
+
+void DemoRTree() {
+    cout << styled(" █ Pruebas para RTree (M = 4) ").pure_black().bg_bright_yellow() << "\n\n";
+    using Tree = RTree<RTreeTraits<string, double>>;
+    using Box  = Tree::Box;
+    Tree tree(4);
+    InsertMapPlaces(tree);
+    cout << tree.size() << " lugares, altura " << tree.height() << "\n";
+    tree.print_tree(cout);
+
+    Box zona(0, 50, 50, 100);
+    cout << "\nBusqueda en " << zona << ": ";
+    tree.search(zona, PrintEntry<Tree::value_type>, cout);
+    cout << "\nBusqueda en un punto (52, 40): ";
+    tree.search(Box(52, 40), PrintEntry<Tree::value_type>, cout);
+    cout << "\nPrimer lugar con area (FirstThat): " << tree.FirstThat(IsArea<Tree::Node>).getValue() << endl;
+
+    tree.ApplyFunction(ShiftBox<Tree::Node, double>, 100.0, 0.0);
+    cout << "Tras mover todo +100 en x (ApplyFunction + rebuild), busqueda en " << Box(100, 50, 150, 100) << ": ";
+    tree.search(Box(100, 50, 150, 100), PrintEntry<Tree::value_type>, cout);
+    tree.ApplyFunction(ShiftBox<Tree::Node, double>, -100.0, 0.0);
+    cout << "\n\n";
+
+    TestTreeLifeCycle(tree, "RTree", "rtree.txt");
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original

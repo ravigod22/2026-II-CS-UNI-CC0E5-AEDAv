@@ -27,6 +27,7 @@ int main() {
     // DemoBTree();
     // DemoBPlusTree();
     // DemoDeque();
-    DemoGraph();
+    // DemoGraph();
+    DemoRTree();
     return 0;
 }

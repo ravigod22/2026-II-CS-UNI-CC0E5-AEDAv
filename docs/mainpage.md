@@ -136,6 +136,7 @@ digraph ArchitectureMap {
     GeneralContainer -> BaseBTree;
     GeneralContainer -> BaseBPlusTree;
     GeneralContainer -> BaseGraph;
+    GeneralContainer -> BaseRTree;
 
     BaseHashTable -> BaseAVLTree [style=dashed, label="usa m_data"];
     BaseHeap -> BaseVector [style=dashed, label="usa m_data"];
@@ -143,6 +144,9 @@ digraph ArchitectureMap {
     BaseGraph -> BaseHashTable [style=dashed, label="m_index"];
     BaseGraph -> BaseVector [style=dashed, label="m_vertices"];
     BaseGraph -> BaseLinkedList [style=dashed, label="aristas"];
+    BaseRTree [label="BaseRTree", shape=box, style="rounded,filled", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseRTree"];
+    BaseRTree -> RTreePage [style=dashed, label="páginas"];
+    RTreePage [label="RTreePage", shape=box, style="rounded,filled", fillcolor="#fef3c7", color="#d97706", URL="\ref RTreePage"];
     Drawable -> BaseLayout [style=dashed, label="proyecta"];
 }
 @enddot
@@ -158,10 +162,11 @@ digraph ArchitectureMap {
 | **Listas enlazadas** | `BaseLinkedList`, `BaseDoubleLinkedList`, `BaseCircularLinkedList`, `BaseCircularDoubleLinkedList`, `BaseDeque`, `BaseQueue`, `BaseStack` | `linked_list.h`, `double_linked_list.h`, `circular_linked_list.h`, `circular_double_linked_list.h`, `deque.h` |
 | **Árboles y montículos** | `BaseBinaryTree`, `BinaryTreeIterator`, `BaseAVLTree`, `BaseHeap`, `MinHeap`, `MaxHeap` | `binary_tree.h`, `avl_tree.h`, `heap.h` |
 | **Árboles B** | `BaseBTree`, `BaseBPlusTree`, `BTreePage`, `BTreeIterator`, `BPlusTreeIterator` | `b_tree.h`, `b_plus_tree.h`, `b_tree_page.h` |
+| **R-Tree** | `BaseRTree`, `RTreePage`, `RTreeIterator`, `Rect`, `RTreeEntry` | `r_tree.h`, `r_tree_page.h` |
 | **Criptografía y diccionarios** | `BaseMerkleTree`, `DefaultMerkleHasher`, `MerkleProofStep`, `BaseHashTable`, `HashEntry` | `merkle_tree.h`, `hash_table.h` |
 | **Grafos** | `BaseGraph`, `GraphVertex`, `GraphTraits` | `graph.h` |
 | **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout` | `render.h`, `layouts.h`, `ansi_style.h` |
-| **Visualización VTK** (`make vtk`) | `DrawGraphVtk`, `FillVtkGraph` | `vtk_graph.h`, `vtk_main.cpp` |
+| **Visualización VTK** (`make vtk`) | `DrawGraphVtk`, `DrawRTreeVtk` | `vtk_graph.h`, `vtk_rtree.h`, `vtk_main.cpp` |
 
 ---
 

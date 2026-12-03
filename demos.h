@@ -37,5 +37,7 @@ void DemoBPlusTree();
 void DemoDeque();
 /** @brief Demostración del grafo (`Graph`): aristas, copia y lectura desde archivo. */
 void DemoGraph();
+/** @brief Demostración del R-Tree (`RTree`): inserción, búsqueda por zona, copia y lectura desde archivo. */
+void DemoRTree();
 
 #endif // __DEMOS_H__

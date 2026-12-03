@@ -1,10 +1,10 @@
 /**
  * @file vtk_main.cpp
  * @ingroup demos
- * @brief Visualización con VTK de los grafos del repo.
+ * @brief Visualización con VTK de los grafos y del R-Tree.
  *
  * Compilar: make vtk    Ejecutar: make vtk-run
- * Sin ventana: ./vtk_main --png carpeta   (guarda un PNG por grafo)
+ * Sin ventana: ./vtk_main --png carpeta   (guarda un PNG por dibujo)
  */
 
 #include <vtkAutoInit.h>
@@ -17,6 +17,8 @@ VTK_MODULE_INIT(vtkRenderingContextOpenGL2);
 #include <string>
 #include "containers/graphs/graph.h"
 #include "utilities/vtk_graph.h"
+#include "containers/trees/r_tree.h"
+#include "utilities/vtk_rtree.h"
 
 using namespace std;
 
@@ -58,5 +60,25 @@ int main(int argc, char** argv) {
     numbers.addEdge(4, 1, 5);
     DrawGraphVtk(numbers, "Graph<int, int>: 4 -> 3", folder.empty() ? "" : folder + "graph_int.png",
                  Camino(numbers, 4, 3));
+
+    // R-Tree: mapa de 100 x 100 con puntos y rectángulos (M = 4)
+    using Tree = RTree<RTreeTraits<string, double>>;
+    using Box  = Tree::Box;
+    Tree tree(4);
+    tree.insert(Box(10, 80), "Colegio");     tree.insert(Box(25, 70), "Hospital");
+    tree.insert(Box(40, 85), "Mercado");     tree.insert(Box(15, 55), "Banco");
+    tree.insert(Box(70, 80), "Comisaria");   tree.insert(Box(85, 90), "Biblioteca");
+    tree.insert(Box(60, 60), "Cine");        tree.insert(Box(90, 65), "Farmacia");
+    tree.insert(Box(20, 20), "Grifo");       tree.insert(Box(35, 30), "Panaderia");
+    tree.insert(Box(75, 25), "Museo");       tree.insert(Box(50, 5, 70, 20), "Estadio");
+    tree.insert(Box(45, 35, 60, 50), "Parque");      tree.insert(Box(5, 30, 18, 45), "Lago");
+    tree.insert(Box(78, 40, 95, 55), "Universidad"); tree.insert(Box(50, 75), "Plaza");
+    tree.insert(Box(55, 78), "Iglesia");     tree.insert(Box(30, 50), "Teatro");
+    tree.insert(Box(80, 10), "Hotel");       tree.insert(Box(88, 5, 99, 30), "Aeropuerto");
+    cout << "RTree: " << tree.size() << " lugares, altura " << tree.height() << "\n";
+    tree.print_tree(cout);
+
+    Box zona(0, 50, 50, 100);
+    DrawRTreeVtk(tree, "RTree (M = 4): niveles y busqueda", folder.empty() ? "" : folder + "rtree.png", &zona);
     return 0;
 }
