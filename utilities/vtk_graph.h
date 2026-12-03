@@ -14,6 +14,8 @@
 #include <vtkMutableDirectedGraph.h>
 #include <vtkMutableUndirectedGraph.h>
 #include <vtkStringArray.h>
+#include <vtkUnsignedCharArray.h>
+#include "../containers/vector.h"
 #include <vtkDataSetAttributes.h>
 #include <vtkGraphLayout.h>
 #include <vtkCircularLayoutStrategy.h>
@@ -43,9 +45,32 @@ std::string VtkLabel(const T& value) {
     return oss.str();
 }
 
-/** @brief Copia vértices y aristas de `graph` a un grafo de VTK, con etiquetas. */
+using VtkPath = Vector<VectorAscTraits<size_t>>;  // índices de los vértices del camino
+
+/** @brief `true` si la arista `u → v` une dos vértices seguidos del camino. */
+inline bool OnVtkPath(const VtkPath& path, size_t u, size_t v, bool directed) {
+    for (size_t i = 0; i + 1 < path.size(); ++i) {
+        size_t a = path[i].getValue(), b = path[i + 1].getValue();
+        if ((a == u && b == v) || (!directed && a == v && b == u)) return true;
+    }
+    return false;
+}
+
+/** @brief Agrega un color RGB al arreglo. */
+inline void AddVtkColor(vtkUnsignedCharArray* colors, bool highlight) {
+    unsigned char normal[3] = {50, 120, 220}, path[3] = {240, 120, 0};
+    colors->InsertNextTypedTuple(highlight ? path : normal);
+}
+
+/** @brief Copia vértices y aristas de `graph` a un grafo de VTK, con etiquetas y colores del camino. */
 template <typename Graph, typename VtkGraph>
-void FillVtkGraph(const Graph& graph, VtkGraph* out) {
+void FillVtkGraph(const Graph& graph, VtkGraph* out, const VtkPath& path) {
+    vtkNew<vtkUnsignedCharArray> vertexColors;
+    vertexColors->SetName("color");
+    vertexColors->SetNumberOfComponents(3);
+    vtkNew<vtkUnsignedCharArray> edgeColors;
+    edgeColors->SetName("color");
+    edgeColors->SetNumberOfComponents(3);
     vtkNew<vtkStringArray> vertexLabels;
     vertexLabels->SetName("vertice");
     vtkNew<vtkStringArray> edgeLabels;
@@ -54,6 +79,10 @@ void FillVtkGraph(const Graph& graph, VtkGraph* out) {
     for (size_t i = 0; i < graph.size(); ++i) {
         out->AddVertex();
         vertexLabels->InsertNextValue(VtkLabel(graph.vertex(i)));
+        bool inPath = false;
+        for (size_t k = 0; k < path.size(); ++k)
+            if (path[k].getValue() == i) inPath = true;
+        AddVtkColor(vertexColors, inPath);
     }
     for (size_t i = 0; i < graph.size(); ++i)
         for (const auto& edge : graph.edgesOf(i)) {
@@ -61,9 +90,12 @@ void FillVtkGraph(const Graph& graph, VtkGraph* out) {
             if (!graph.directed() && to < i) continue;  // no dirigido: una sola vez
             out->AddEdge(i, to);
             edgeLabels->InsertNextValue(VtkLabel(edge.getValue()));
+            AddVtkColor(edgeColors, OnVtkPath(path, i, to, graph.directed()));
         }
     out->GetVertexData()->AddArray(vertexLabels);
     out->GetEdgeData()->AddArray(edgeLabels);
+    out->GetVertexData()->SetScalars(vertexColors);
+    out->GetEdgeData()->SetScalars(edgeColors);
 }
 
 /** @brief Etiquetas de un arreglo de datos (`name`) sobre los puntos de `port`. */
@@ -100,11 +132,11 @@ inline void BuildVtkScene(vtkRenderer* renderer, vtkGraph* g, bool directed) {
 
     vtkNew<vtkPolyDataMapper> edgeMapper;
     edgeMapper->SetInputConnection(toPoly->GetOutputPort(0));
-    edgeMapper->ScalarVisibilityOff();
+    edgeMapper->SetScalarModeToUseCellData();
+    edgeMapper->SetColorModeToDirectScalars();
     vtkNew<vtkActor> edges;
     edges->SetMapper(edgeMapper);
-    edges->GetProperty()->SetColor(0.45, 0.45, 0.45);
-    edges->GetProperty()->SetLineWidth(3);
+    edges->GetProperty()->SetLineWidth(4);
     renderer->AddActor(edges);
 
     if (directed) {
@@ -115,12 +147,14 @@ inline void BuildVtkScene(vtkRenderer* renderer, vtkGraph* g, bool directed) {
         vtkNew<vtkGlyph3D> arrows;
         arrows->SetInputConnection(0, toPoly->GetOutputPort(1));
         arrows->SetInputConnection(1, arrow->GetOutputPort());
+        arrows->SetScaleModeToDataScalingOff();  // el tamaño no depende del color
+        arrows->SetColorModeToColorByScalar();
         vtkNew<vtkPolyDataMapper> arrowMapper;
         arrowMapper->SetInputConnection(arrows->GetOutputPort());
-        arrowMapper->ScalarVisibilityOff();
+        arrowMapper->SetScalarModeToUsePointData();
+        arrowMapper->SetColorModeToDirectScalars();
         vtkNew<vtkActor> arrowActor;
         arrowActor->SetMapper(arrowMapper);
-        arrowActor->GetProperty()->SetColor(0.45, 0.45, 0.45);
         arrowActor->GetProperty()->SetLineWidth(3);
         renderer->AddActor(arrowActor);
     }
@@ -133,12 +167,13 @@ inline void BuildVtkScene(vtkRenderer* renderer, vtkGraph* g, bool directed) {
     vertices->SetInputConnection(0, toPoly->GetOutputPort(0));
     vertices->SetInputConnection(1, sphere->GetOutputPort());
     vertices->ScalingOff();
+    vertices->SetColorModeToColorByScalar();
     vtkNew<vtkPolyDataMapper> vertexMapper;
     vertexMapper->SetInputConnection(vertices->GetOutputPort());
-    vertexMapper->ScalarVisibilityOff();
+    vertexMapper->SetScalarModeToUsePointData();
+    vertexMapper->SetColorModeToDirectScalars();
     vtkNew<vtkActor> vertexActor;
     vertexActor->SetMapper(vertexMapper);
-    vertexActor->GetProperty()->SetColor(0.2, 0.5, 0.9);
     renderer->AddActor(vertexActor);
 
     vtkNew<vtkEdgeCenters> centers;
@@ -152,18 +187,25 @@ inline void BuildVtkScene(vtkRenderer* renderer, vtkGraph* g, bool directed) {
  * @param graph Grafo del repo (`Graph<GraphTraits<V, E>>`).
  * @param title Título de la ventana.
  * @param png Archivo de salida; vacío = abrir ventana.
+ * @param path Camino a resaltar en naranja (por ejemplo, el de `aStar`); vacío = ninguno.
  */
 template <typename Graph>
-void DrawGraphVtk(const Graph& graph, const std::string& title, const std::string& png = "") {
+void DrawGraphVtk(const Graph& graph, const std::string& title, const std::string& png = "",
+                  const Vector<VectorAscTraits<typename Graph::Vertex>>& path = {}) {
+    VtkPath indexes;
+    for (size_t k = 0; k < path.size(); ++k) {
+        size_t i;
+        if (graph.indexOf(path[k].getValue(), i)) indexes.push_back(i, k);
+    }
     vtkNew<vtkRenderer> renderer;
     renderer->SetBackground(1.0, 1.0, 1.0);
     if (graph.directed()) {
         vtkNew<vtkMutableDirectedGraph> g;
-        FillVtkGraph(graph, g.GetPointer());
+        FillVtkGraph(graph, g.GetPointer(), indexes);
         BuildVtkScene(renderer, g, true);
     } else {
         vtkNew<vtkMutableUndirectedGraph> g;
-        FillVtkGraph(graph, g.GetPointer());
+        FillVtkGraph(graph, g.GetPointer(), indexes);
         BuildVtkScene(renderer, g, false);
     }
     renderer->ResetCamera();

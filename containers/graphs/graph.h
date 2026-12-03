@@ -61,7 +61,7 @@ class BaseGraph;
 
 /** @brief Grafo con sus mixins. */
 template <typename Traits>
-using Graph = BaseGraph<Traits, Callable, Searchable, Printable, Readable>;
+using Graph = BaseGraph<Traits, Callable, Searchable>;
 
 /**
  * @brief Grafo dirigido o no dirigido sobre lista de adyacencia.
@@ -176,6 +176,33 @@ public:
     template <typename CostFunc, typename Heuristic, typename C>
     bool aStar(const Vertex& from, const Vertex& to, CostFunc costo, Heuristic h,
                Vector<VectorAscTraits<Vertex>>& path, C& total, size_t* expanded = nullptr) const;
+
+    /** @brief Persistencia: `dirigido [(vertice,indice),...]`, con `dirigido` = 0 o 1. */
+    friend std::ostream& operator<<(std::ostream& os, const BaseGraph& graph) {
+        std::lock_guard lock(graph.m_mutex);
+        os << (graph.m_directed ? 1 : 0) << " [";
+        for (size_t i = 0; i < graph.m_vertices.size(); ++i)
+            os << (i ? "," : "") << graph.m_vertices[i];
+        return os << "]";
+    }
+    /** @brief Lee el formato de `operator<<`, incluido si es dirigido. */
+    friend std::istream& operator>>(std::istream& is, BaseGraph& graph) {
+        std::lock_guard lock(graph.m_mutex);
+        graph.clear();
+        int directed = 0;
+        typename Node::Delim d;
+        if (!(is >> directed >> d) || d != '[') return is;
+        graph.m_directed = directed != 0;
+        if (is >> d && d != ']') {
+            is.unget();
+            Node node;
+            while (is >> node >> d) {
+                graph.push_back(node.getValue(), node.getRef());
+                if (d == ']') break;
+            }
+        }
+        return is;
+    }
 
     /** @brief Una línea por vértice: `Lima -> Ica(300) Cusco(1100)`. */
     std::ostream& print_graph(std::ostream& os) const;

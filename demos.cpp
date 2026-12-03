@@ -1101,8 +1101,15 @@ void TestGraph(Graph& graph, const string& name, const string& filename) {
     cout << name << (graph.directed() ? " (dirigido)" : " (no dirigido)")
          << ": " << graph.size() << " vertices, " << graph.edges() << " aristas\n";
     graph.print_graph(cout);
-    cout << "Printable: " << graph << endl;
+    cout << "operator<<: " << graph << endl;
     TestReadFile(graph, name, filename);
+    {
+        Graph loaded(!graph.directed());  // se crea al revés: la lectura debe corregirlo
+        ifstream in(OUTPUT_DIR_PATH / filename);
+        in >> loaded;
+        cout << "Leido conserva dirigido: " << (loaded.directed() == graph.directed() ? "si" : "no")
+             << ", aristas " << loaded.edges() << endl;
+    }
 
     Graph copy(graph);
     Graph moved(std::move(copy));
