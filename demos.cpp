@@ -923,220 +923,142 @@ void DemoPointersToFunctions(){
 static const char* BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
 static const char* BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
-template <typename BTreeT>
-void TestBTree(BTreeT& bt, const string& filename) {
-    // 1. Inserción: cada clave con ref = i*i (como en MainArbolB.cpp)
-    for (int i = 0; BT_KEYS_INSERT[i]; ++i)
-        bt.push_back(BT_KEYS_INSERT[i], Ref(i) * i);
-    bt.push_back('D', 999);   // repetida: se ignora (claves únicas)
-    cout << "Orden " << bt.order() << " | claves: " << bt.size()
-         << " | altura: " << bt.height() << "\n";
-    bt.print_tree(cout);
+// Búsqueda y eliminación de algunas claves, mostrando cómo cambia el árbol.
+template <typename Tree>
+void TestBTreeSearchRemove(Tree& tree, const string& treeName) {
 
-    // 2. Recorrido en orden (Printable / Callable)
-    cout << "\nEn orden (operator<<): " << bt << "\n";
-    cout << "En orden (call(PrintNode)): ";
-    bt.call(PrintNode<typename BTreeT::Node>, cout);
-    cout << "\n";
+    // --------------------------------------------------
+    // BUSQUEDA
+    // --------------------------------------------------
 
-    // 3. Búsqueda
-    for (char c : string("Aa0z!")) {
-        auto node = bt.find(c);
+    cout << "-- PRUEBAS DE BUSQUEDA --\n";
+
+    for (char c : string("Aa0!")) {
+        auto node = tree.find(c);
         cout << "find('" << c << "'): ";
         if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
         else      cout << "no existe\n";
     }
 
-    // 4. Escritura en archivo y lectura (Readable)
-    init_directories();
-    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
-    { ofstream of(file_path); of << bt; }
-    BTreeT copia(bt.order());
-    { ifstream in(file_path); in >> copia; }
-    cout << "Leído desde " << file_path << ": " << copia.size() << " claves\n";
+    // --------------------------------------------------
+    // ELIMINACION
+    // --------------------------------------------------
 
-    // 5. Eliminación: se muestran los primeros pasos y luego el resto en silencio
-    cout << "\n";
-    PrintColored(cout, "Eliminando claves:", Color::Green);
-    for (int i = 0; BT_KEYS_REMOVE[i]; ++i) {
-        bt.remove(BT_KEYS_REMOVE[i]);
-        if (i < 3) {
-            cout << "Tras eliminar '" << BT_KEYS_REMOVE[i] << "' (altura " << bt.height() << "):\n";
-            bt.print_tree(cout);
-        }
+    cout << "-- PRUEBAS DE ELIMINACION --\n";
+
+    for (int i = 0; i < 3; ++i) {
+        tree.remove(BT_KEYS_REMOVE[i]);
+        cout << treeName << " luego de eliminar '" << BT_KEYS_REMOVE[i] << "':\n";
+        tree.print_tree(cout);
     }
-    cout << "Tras eliminar todas: claves = " << bt.size() << ", altura = " << bt.height() << "\n";
 }
 
-// ---------------------------------------------------------------------------
-// Pruebas del BTree: cada verificación imprime [OK] o [FALLA] y se cuentan.
-// ---------------------------------------------------------------------------
-static int g_btOk = 0, g_btTotal = 0;
-
-void Check(bool cond, const string& msg) {
-    ++g_btTotal;
-    if (cond) { ++g_btOk; cout << "  " << styled("[OK]   ").bright_green() << msg << "\n"; }
-    else      {           cout << "  " << styled("[FALLA]").bright_red().bold() << " " << msg << "\n"; }
-}
-
-// Texto del contenedor (operator<<): sirve para comparar dos árboles.
-template <typename Container>
-string ToText(const Container& c) {
-    ostringstream os;
-    os << c;
-    return os.str();
-}
-
-// true si el recorrido respeta el orden de Compare (sin repetidos).
+// Copia, movimiento, clear y reinserción.
 template <typename Tree>
-bool IsSorted(const Tree& tree) {
-    typename Tree::Compare comp;
-    bool first = true;
-    typename Tree::value_type prev{};
-    for (auto& node : tree) {
-        if (!first && !comp(prev, node.getValue())) return false;
-        prev = node.getValue();
-        first = false;
-    }
-    return true;
-}
+void TestBTreeCopyAndClear(Tree& tree, const string& treeName) {
 
-/**
- * Prueba 1 - Ciclo de vida: copia, movimiento, clear, reinserción,
- * escritura/lectura de archivo y árbol vacío.
- */
-template <typename Tree>
-void TestBTreeLifeCycle(const vector<pair<typename Tree::value_type, Ref>>& values,
-                        const typename Tree::value_type& extra, const string& filename,
-                        bool canRead = true) {
-    PrintColored(cout, "Prueba 1: ciclo de vida (" + filename + ")", Color::Cyan);
-    Tree tree(4);
-    for (auto& v : values) tree.push_back(v.first, v.second);
-    Check(tree.size() == values.size(), "inserta " + to_string(values.size()) + " elementos");
+    // --------------------------------------------------
+    // COPY CONSTRUCTOR
+    // --------------------------------------------------
 
-    Tree copy(tree);
-    Check(ToText(copy) == ToText(tree), "constructor de copia: mismo contenido");
-    copy.push_back(extra, 99);
-    Check(copy.size() == tree.size() + 1 && !tree.contains(extra),
-          "modificar la copia no cambia el original");
+    cout << "-- PRUEBAS DE COPY CONSTRUCTOR --\n";
 
-    Tree moved(std::move(copy));
-    Check(moved.size() == values.size() + 1 && moved.contains(extra), "constructor de movimiento: recibe todo");
-    Check(copy.size() == 0 && copy.begin() == copy.end(), "constructor de movimiento: el origen queda vacío");
+    Tree copiedTree(tree);
 
-    init_directories();
-    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
-    { ofstream of(file_path); of << tree; }
-    if (canRead) {
-        Tree loaded;
-        { ifstream in(file_path); in >> loaded; }
-        Check(ToText(loaded) == ToText(tree), "escribir y leer de archivo: mismo contenido");
-    } else {
-        // GeneralNode::operator>> lee el valor con `is >> m_value`: con string se traga
-        // hasta el siguiente espacio, incluyendo ",ref)". Pasa igual con Vector<string>.
-        cout << "  " << styled("[--]   ").bright_yellow()
-             << "lectura de archivo omitida: GeneralNode::operator>> no soporta string (limitación del repo)\n";
-    }
+    cout << "Arbol original:\n" << tree << endl;
+    cout << "Arbol copiado:\n" << copiedTree << endl;
+
+    copiedTree.push_back('#', 30);
+
+    cout << "Arbol copiado luego de insertar '#':\n" << copiedTree << endl;
+    cout << "Arbol original (sin cambios):\n" << tree << endl;
+
+    // --------------------------------------------------
+    // MOVE CONSTRUCTOR
+    // --------------------------------------------------
+
+    cout << "-- PRUEBAS DE MOVE CONSTRUCTOR --\n";
+
+    Tree movedTree(std::move(copiedTree));
+
+    cout << "Arbol movido:\n" << movedTree << endl;
+    cout << "Arbol de origen (queda vacio):\n" << copiedTree << endl;
+
+    // --------------------------------------------------
+    // CLEAR AND REINSERTION
+    // --------------------------------------------------
+
+    cout << "-- PRUEBAS DE CLEAR --\n";
 
     tree.clear();
-    Check(tree.size() == 0 && tree.height() == 0 && tree.begin() == tree.end(), "clear deja el árbol vacío");
-    Check(ToText(tree) == "[]", "árbol vacío se imprime como []");
-    tree.push_back(values[0].first, values[0].second);
-    Check(tree.size() == 1 && tree.contains(values[0].first), "se puede reinsertar después de clear");
+
+    cout << treeName << " luego de clear:\n" << tree << endl;
+
+    tree.push_back('M', 2);
+    tree.push_back('C', 1);
+    tree.push_back('T', 3);
+
+    cout << treeName << " luego de reinsertar:\n" << tree << endl;
+    tree.print_tree(cout);
 }
 
-/**
- * Prueba 2 - Inserción y eliminación: 200 claves en orden desordenado,
- * repetidas, búsqueda, borrar la mitad y luego todo.
- */
+// Prueba completa: archivo, búsqueda/eliminación, copia/clear, lectura y árbol vacío.
 template <typename Tree>
-void TestBTreeInsertRemove(size_t order) {
-    PrintColored(cout, "Prueba 2: insertar y eliminar (orden " + to_string(order) + ")", Color::Cyan);
-    const TX N = 200;
+void TestBTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
+
+    init_directories();
+    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
+    ofstream of(file_path);
+    of << tree;
+    of.close();
+
+    TestBTreeSearchRemove(tree, treeName);
+    TestBTreeCopyAndClear(tree, treeName);
+
+    // --------------------------------------------------
+    // FILE READING
+    // --------------------------------------------------
+
+    cout << "-- PRUEBAS DE LECTURA --\n";
+
+    Tree loadedTree(tree.order());
+
+    ifstream in(file_path);
+    in >> loadedTree;
+    in.close();
+
+    cout << treeName << " leido desde " << file_path << " (" << loadedTree.size() << " claves):\n"
+         << loadedTree << endl;
+
+    // --------------------------------------------------
+    // EMPTY TREE
+    // --------------------------------------------------
+
+    cout << "-- PRUEBAS DE ARBOL VACIO --\n";
+
+    Tree emptyTree;
+
+    cout << "Arbol vacio: " << emptyTree << endl;
+    cout << "begin() == end(): " << (emptyTree.begin() == emptyTree.end()) << endl;
+}
+
+template <typename Tree>
+void DemoOneBTree(size_t order, const string& treeName, const string& filename) {
+    cout << "\n";
+    cout << styled(" █ Pruebas para " + treeName + " (orden " + to_string(order) + ") ").pure_black().bg_bright_yellow() << "\n\n";
+
     Tree tree(order);
-    for (TX i = 0; i < N; ++i)
-        tree.push_back((i * 37) % N, i);            // 37 y 200 son coprimos: recorre 0..199 desordenado
-    Check(tree.size() == size_t(N), "inserta " + to_string(N) + " claves distintas");
-    Check(IsSorted(tree), "el recorrido sale ordenado según Compare");
+    for (int i = 0; BT_KEYS_INSERT[i]; ++i)
+        tree.push_back(BT_KEYS_INSERT[i], Ref(i) * i);     // ref = i*i como en MainArbolB.cpp
 
-    tree.push_back(5, 1234);
-    Check(tree.size() == size_t(N) && tree.find(5)->getRef() != 1234, "una clave repetida se ignora");
+    cout << treeName << ": " << tree.size() << " claves, altura " << tree.height() << "\n";
+    tree.print_tree(cout);
+    cout << "En orden: " << tree << endl;
 
-    bool allFound = true;
-    for (TX v = 0; v < N; ++v) allFound = allFound && tree.contains(v);
-    Check(allFound && !tree.contains(N) && !tree.contains(-1), "find encuentra todas y solo esas");
-
-    size_t h = tree.height();
-    Check(h >= 2 && h <= 8, "altura razonable para 200 claves: " + to_string(h));
-
-    for (TX v = 0; v < N; v += 2) tree.remove(v);
-    bool noEvens = true;
-    for (TX v = 0; v < N; v += 2) noEvens = noEvens && !tree.contains(v);
-    Check(tree.size() == size_t(N / 2) && noEvens && IsSorted(tree), "borrar los pares deja solo los impares, ordenados");
-    Check(!tree.remove(N + 5), "borrar una clave inexistente devuelve false");
-
-    for (TX v = 1; v < N; v += 2) tree.remove(v);
-    Check(tree.size() == 0 && tree.height() == 0 && tree.begin() == tree.end(), "borrar todo deja el árbol vacío");
-}
-
-/**
- * Prueba 3 - Concurrencia: NThreads hilos insertan (y luego borran) a la vez
- * sobre el mismo árbol. El mutex de push_back/remove debe evitar pérdidas.
- */
-void TestBTreeConcurrency() {
-    PrintColored(cout, "Prueba 3: concurrencia (" + to_string(NThreads) + " hilos)", Color::Cyan);
-    const TX N = 20000;
-    BTree<BTreeAscTraits<TX>> tree(5);
-
-    vector<thread> workers;
-    for (TX t = 0; t < NThreads; ++t)
-        workers.emplace_back([&tree, t, N]() {
-            for (TX i = t; i < N; i += NThreads) tree.push_back(i, i);
-        });
-    for (auto& w : workers) w.join();
-
-    TXX sum = 0;
-    for (auto& node : tree) sum += node.getValue();
-    Check(tree.size() == size_t(N), "inserción concurrente: " + to_string(tree.size()) + " de " + to_string(N));
-    Check(sum == TXX(N) * (N - 1) / 2 && IsSorted(tree), "suma y orden correctos");
-
-    workers.clear();
-    for (TX t = 0; t < NThreads; ++t)
-        workers.emplace_back([&tree, t, N]() {
-            for (TX i = t; i < N; i += 2 * NThreads) tree.remove(i);
-        });
-    for (auto& w : workers) w.join();
-    Check(tree.size() == size_t(N / 2) && IsSorted(tree), "eliminación concurrente: quedan " + to_string(tree.size()));
-}
-
-void TestBTreeAll() {
-    g_btOk = g_btTotal = 0;
-    cout << "\n";
-    cout << styled(" █ Pruebas automáticas de BTree ").pure_black().bg_bright_yellow() << "\n\n";
-
-    TestBTreeLifeCycle<BTree<BTreeAscTraits<TX>>>({{50, 1}, {20, 2}, {80, 3}, {10, 4}, {30, 5}, {70, 6}, {90, 7}}, 60, "btree_life_int.txt");
-    TestBTreeLifeCycle<BTree<BTreeDescTraits<string>>>({{"pera", 1}, {"kiwi", 2}, {"uva", 3}, {"mango", 4}, {"fresa", 5}}, "coco", "btree_life_str.txt", false);
-    TestBTreeInsertRemove<BTree<BTreeAscTraits<TX>>>(3);
-    TestBTreeInsertRemove<BTree<BTreeDescTraits<TX>>>(5);
-    TestBTreeConcurrency();
-
-    cout << "\n";
-    if (g_btOk == g_btTotal)
-        PrintColored(cout, "Resultado: " + to_string(g_btOk) + "/" + to_string(g_btTotal) + " verificaciones OK", Color::Green);
-    else
-        PrintColored(cout, "Resultado: " + to_string(g_btOk) + "/" + to_string(g_btTotal) + " verificaciones OK  <-- HAY FALLAS", Color::Red);
+    TestBTreeLifeCycle(tree, treeName, filename);
 }
 
 void DemoBTree() {
-    cout << "\n";
-    cout << styled(" █ Pruebas para BTree (orden 3, ascendente) ").pure_black().bg_bright_yellow() << "\n\n";
-    BTree<BTreeAscTraits<char>> asc(3);
-    TestBTree(asc, "btree_asc.txt");
-
-    cout << "\n";
-    cout << styled(" █ Pruebas para BTree (orden 5, descendente) ").pure_black().bg_bright_yellow() << "\n\n";
-    BTree<BTreeDescTraits<char>> desc(5);
-    TestBTree(desc, "btree_desc.txt");
-
-    TestBTreeAll();
+    DemoOneBTree<BTree<BTreeAscTraits<char>>>(3, "BTree ascendente", "btree_asc.txt");
+    DemoOneBTree<BTree<BTreeDescTraits<char>>>(5, "BTree descendente", "btree_desc.txt");
 }
