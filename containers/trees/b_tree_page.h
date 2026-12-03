@@ -7,8 +7,8 @@
  * dividir (split), pedir prestado (borrow) y fusionar (merge) hijos.
  * Esta capa no sabe nada de mutex, mixins ni contenedores: eso vive en `b_tree.h`.
  *
- * Reglas (ver `b_tree.h`): orden `m` = máximo `m` hijos (`m-1` claves); toda página
- * excepto la raíz tiene al menos `(m + 1) / 2 - 1` claves.
+ * La página NO decide cuántas claves son "muchas" o "pocas": eso lo decide el árbol
+ * (`maxKeys` / `minKeys` en `b_tree.h`), para que un B* pueda usar otros límites.
  */
 
 #ifndef __B_TREE_PAGE_H__
@@ -25,8 +25,9 @@
  * @class BTreePage
  * @brief Página (nodo) de un árbol B.
  *
- * Guarda hasta `order` claves y `order + 1` hijos: una posición más de lo permitido
- * para poder insertar primero y dividir después (estado de desborde temporal).
+ * Guarda hasta `capacity` claves y `capacity + 1` hijos. El árbol crea las páginas
+ * con una posición más de lo permitido para poder insertar primero y arreglar después
+ * (estado de desborde temporal).
  * Una página es hoja si no tiene hijo en la posición 0.
  * Cada página conoce a su padre (`m_parent`): así el iterador puede subir
  * sin usar una pila (igual que `BinaryTreeNode` en `binary_tree.h`).
@@ -38,10 +39,10 @@ public:
     using Node       = GeneralNode<T>;
     using MySelf     = BTreePage<T>;
 private:
-    size_t   m_order    = 3;        /**< Máximo de hijos por página. */
+    size_t   m_capacity = 3;        /**< Espacio para claves (hijos: `m_capacity + 1`). */
     size_t   m_size     = 0;        /**< Número actual de claves. */
-    Node*    m_keys     = nullptr;  /**< Claves ordenadas: capacidad `m_order`. */
-    MySelf** m_children = nullptr;  /**< Hijos: capacidad `m_order + 1`. */
+    Node*    m_keys     = nullptr;  /**< Claves ordenadas: capacidad `m_capacity`. */
+    MySelf** m_children = nullptr;  /**< Hijos: capacidad `m_capacity + 1`. */
     MySelf*  m_parent   = nullptr;  /**< Página padre (`nullptr` en la raíz). */
 
     /** @brief Coloca `page` como hijo `i` y le dice que esta página es su padre. */
@@ -51,9 +52,9 @@ private:
     }
 
 public:
-    BTreePage(size_t order) : m_order(order) {
-        m_keys     = new Node[m_order];
-        m_children = new MySelf*[m_order + 1]();   // () -> todos en nullptr
+    BTreePage(size_t capacity) : m_capacity(capacity) {
+        m_keys     = new Node[m_capacity];
+        m_children = new MySelf*[m_capacity + 1]();   // () -> todos en nullptr
     }
     // OJO: una página es dueña de sus hijos (los libera en el destructor).
     // No copiarla nunca por valor: se liberarían dos veces. Siempre se usa por puntero.
@@ -66,16 +67,11 @@ public:
         delete[] m_keys;
     }
 
-    size_t size()   const { return m_size; }
+    size_t size()     const { return m_size; }
+    size_t capacity() const { return m_capacity; }
     bool   empty()  const { return m_size == 0; }
     bool   isLeaf() const { return m_children[0] == nullptr; }
 
-    /** @brief Mínimo de claves permitido en una página que no es raíz: (m + 1) / 2 - 1 (división entera). */
-    size_t minKeys()    const { return (m_order + 1) / 2 - 1; }
-    /** @brief Hay desborde cuando se llega a `m` claves (el máximo es `m-1`). */
-    bool   isOverflow() const { return m_size >= m_order; }
-    /** @brief Hay subdesborde cuando quedan menos claves que el mínimo. */
-    bool   isUnderflow()const { return m_size < minKeys(); }
 
     Node&       key(size_t i)         { return m_keys[i]; }
     const Node& key(size_t i)   const { return m_keys[i]; }
@@ -148,7 +144,7 @@ public:
     void split(size_t i) {
         MySelf* left  = m_children[i];
         size_t  mid   = left->m_size / 2;
-        MySelf* right = new MySelf(m_order);
+        MySelf* right = new MySelf(left->m_capacity);
 
         right->m_size = left->m_size - mid - 1;
         for (size_t j = 0; j < right->m_size; ++j)

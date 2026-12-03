@@ -14,6 +14,13 @@
  * Contrato:
  *  - Orden `m`: cada página tiene como máximo `m` hijos, es decir `m-1` claves.
  *  - Toda página excepto la raíz tiene como mínimo `(m + 1) / 2 - 1` claves.
+ *
+ * Puntos de extensión (`virtual`, para que `BaseBStarTree` u otra variante los cambie):
+ *  - `maxKeys` / `minKeys`   : límites de llenado de una página.
+ *  - `newPage`               : crea una página con la capacidad adecuada.
+ *  - `fixOverflow`           : qué hacer cuando un hijo se desborda (B-Tree: split 1 -> 2).
+ *  - `fixRootOverflow`       : qué hacer cuando la raíz se desborda (B-Tree: raíz nueva).
+ *  - `fixUnderflow`          : qué hacer cuando a un hijo le faltan claves (borrow / merge).
  *  - Claves únicas: insertar una clave ya existente no hace nada.
  *  - Todas las hojas están a la misma profundidad.
  */
@@ -69,7 +76,26 @@ protected:
     bool insert(Page* page, const value_type& value, Ref ref);
     bool remove(Page* page, const value_type& value);
     Node removeMax(Page* page);
-    void fixUnderflow(Page* parent, size_t i);
+
+    // ---------------- Puntos de extensión (B-Tree clásico) ----------------
+
+    /** @brief Máximo de claves en `page`: `m - 1`. */
+    virtual size_t maxKeys(const Page* page) const { (void)page; return m_order - 1; }
+    /** @brief Mínimo de claves en `page` (no se aplica a la raíz): `(m + 1) / 2 - 1`. */
+    virtual size_t minKeys(const Page* page) const { (void)page; return (m_order + 1) / 2 - 1; }
+    /** @brief Crea una página con espacio para `m` claves (una más que el máximo). */
+    virtual Page*  newPage() const { return new Page(m_order); }
+
+    bool isOverflow (const Page* page) const { return page->size() > maxKeys(page); }
+    bool isUnderflow(const Page* page) const { return page->size() < minKeys(page); }
+
+    /** @brief El hijo `i` de `parent` se desbordó: se divide en 2 (la clave del medio sube). */
+    virtual void fixOverflow(Page* parent, size_t i) { parent->split(i); }
+    /** @brief La raíz se desbordó: se crea una raíz nueva y se divide la vieja (el árbol crece). */
+    virtual void fixRootOverflow();
+    /** @brief Al hijo `i` le faltan claves: pedir prestado a un hermano o fusionar. */
+    virtual void fixUnderflow(Page* parent, size_t i);
+
     void printPage(std::ostream& os, const Page* page, const std::string& prefix, bool last, bool root) const;
 
 public:
@@ -133,16 +159,18 @@ public:
 template <typename Traits, template <typename> typename... Mixins>
 void BaseBTree<Traits, Mixins...>::push_back(const value_type& value, Ref ref) {
     std::lock_guard lock(m_mutex);
-    if (!m_pRoot) m_pRoot = new Page(m_order);
+    if (!m_pRoot) m_pRoot = newPage();
     if (!insert(m_pRoot, value, ref)) return;   // ya existía
     ++m_count;
-    // La raíz desbordada se divide creando una raíz nueva: así crece el árbol (hacia arriba).
-    if (m_pRoot->isOverflow()) {
-        Page* newRoot = new Page(m_order);
-        newRoot->setChild(0, m_pRoot);
-        newRoot->split(0);
-        m_pRoot = newRoot;
-    }
+    if (isOverflow(m_pRoot)) fixRootOverflow();
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+void BaseBTree<Traits, Mixins...>::fixRootOverflow() {
+    Page* newRoot = newPage();
+    newRoot->setChild(0, m_pRoot);
+    newRoot->split(0);
+    m_pRoot = newRoot;
 }
 
 /** @return `false` si la clave ya existía. Deja a `page` posiblemente desbordada. */
@@ -157,7 +185,7 @@ bool BaseBTree<Traits, Mixins...>::insert(Page* page, const value_type& value, R
     }
     Page* child = page->child(i);
     if (!insert(child, value, ref)) return false;
-    if (child->isOverflow()) page->split(i);   // el padre arregla al hijo
+    if (isOverflow(child)) fixOverflow(page, i);   // el padre arregla al hijo
     return true;
 }
 
@@ -214,10 +242,10 @@ auto BaseBTree<Traits, Mixins...>::removeMax(Page* page) -> Node {
 template <typename Traits, template <typename> typename... Mixins>
 void BaseBTree<Traits, Mixins...>::fixUnderflow(Page* parent, size_t i) {
     Page* c = parent->child(i);
-    if (!c->isUnderflow()) return;
-    if (i > 0 && parent->child(i - 1)->size() > c->minKeys())
+    if (!isUnderflow(c)) return;
+    if (i > 0 && parent->child(i - 1)->size() > minKeys(parent->child(i - 1)))
         parent->borrowLeft(i);
-    else if (i < parent->size() && parent->child(i + 1)->size() > c->minKeys())
+    else if (i < parent->size() && parent->child(i + 1)->size() > minKeys(parent->child(i + 1)))
         parent->borrowRight(i);
     else
         parent->merge(i > 0 ? i - 1 : i);
