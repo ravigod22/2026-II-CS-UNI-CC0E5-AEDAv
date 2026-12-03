@@ -93,7 +93,7 @@ public:
      * @brief Inserta `node` en la posición `i` y `rightChild` a su derecha (posición `i+1`).
      *        Desplaza claves e hijos una posición a la derecha.
      */
-    void insertAt(size_t i, const Node& node, MySelf* rightChild = nullptr) {
+    void insert(size_t i, const Node& node, MySelf* rightChild = nullptr) {
         for (size_t j = m_size; j > i; --j)
             m_keys[j] = m_keys[j - 1];
         for (size_t j = m_size + 1; j > i + 1; --j)
@@ -107,7 +107,7 @@ public:
      * @brief Quita la clave `i` y el hijo a su derecha (`i+1`), desplazando a la izquierda.
      * @return La clave quitada. El hijo quitado NO se libera: queda a cargo de quien llama.
      */
-    Node removeAt(size_t i) {
+    Node remove(size_t i) {
         Node out = m_keys[i];
         for (size_t j = i; j + 1 < m_size; ++j)
             m_keys[j] = m_keys[j + 1];
@@ -128,7 +128,7 @@ public:
      *             |        ==>             /     \
      *   hijo : [A B C]                  [A]       [C]
      */
-    void splitChild(size_t i) {
+    void split(size_t i) {
         MySelf* left  = m_children[i];
         size_t  mid   = left->m_size / 2;
         MySelf* right = new MySelf(m_order);
@@ -142,7 +142,7 @@ public:
         }
         Node up = left->m_keys[mid];
         left->m_size = mid;
-        insertAt(i, up, right);
+        insert(i, up, right);
     }
 
     /**
@@ -152,7 +152,7 @@ public:
      *           /       \      ==>            /        \
      *    [L1 L2]        [C]            [L1]         [P C]
      */
-    void borrowFromLeft(size_t i) {
+    void borrowLeft(size_t i) {
         MySelf* c = m_children[i];
         MySelf* l = m_children[i - 1];
         // abrir hueco en la posición 0 de c
@@ -176,7 +176,7 @@ public:
      *           /       \      ==>            /        \
      *        [C]      [R1 R2]             [C P]       [R2]
      */
-    void borrowFromRight(size_t i) {
+    void borrowRight(size_t i) {
         MySelf* c = m_children[i];
         MySelf* r = m_children[i + 1];
         c->m_keys[c->m_size]         = m_keys[i];
@@ -199,7 +199,7 @@ public:
      *           /       \      ==>              |
      *         [A]       [B]                 [A P B]
      */
-    void mergeChildren(size_t i) {
+    void merge(size_t i) {
         MySelf* l = m_children[i];
         MySelf* r = m_children[i + 1];
 
@@ -212,7 +212,7 @@ public:
         }
         l->m_size += 1 + r->m_size;
         r->m_size = 0;
-        removeAt(i);      // quita la clave i y el puntero a r (hijo i+1)
+        remove(i);      // quita la clave i y el puntero a r (hijo i+1)
         delete r;         // r ya no tiene hijos: se libera solo la página
     }
 };
@@ -240,14 +240,14 @@ private:
     Vector<VectorAscTraits<Page*>> m_stack;   /**< Pila de (página, índice). */
 
     /** @brief Baja por el hijo más a la izquierda apilando cada página visitada. */
-    void descendLeft(Page* page) {
+    void goLeft(Page* page) {
         while (page) {
             m_stack.push_back(page, 0);   // valor = página, ref = índice 0
             page = page->child(0);
         }
     }
     /** @brief Hace que `m_ptr` apunte a la clave del tope de la pila (o `nullptr` si terminó). */
-    void syncPtr() {
+    void update() {
         if (m_stack.size() == 0) { m_ptr = nullptr; return; }
         Page*  page = m_stack[m_stack.size() - 1].getValue();
         size_t idx  = m_stack[m_stack.size() - 1].getRef();
@@ -256,8 +256,8 @@ private:
 public:
     /** @brief Construye un iterador al menor elemento de `root` (o `end()` si `root` es nulo/vacío). */
     BTreeIterator(Page* root = nullptr) : Parent(nullptr) {
-        if (root && !root->empty()) descendLeft(root);
-        syncPtr();
+        if (root && !root->empty()) goLeft(root);
+        update();
     }
 
     /**
@@ -273,8 +273,8 @@ public:
         m_stack.pop_back();
         if (idx + 1 < page->size())
             m_stack.push_back(page, idx + 1);
-        descendLeft(page->child(idx + 1));
-        syncPtr();
+        goLeft(page->child(idx + 1));
+        update();
         return *this;
     }
 };

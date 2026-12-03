@@ -136,7 +136,7 @@ void BaseBTree<Traits, Mixins...>::push_back(const value_type& value, Ref ref) {
     if (m_pRoot->isOverflow()) {
         Page* newRoot = new Page(m_order);
         newRoot->setChild(0, m_pRoot);
-        newRoot->splitChild(0);
+        newRoot->split(0);
         m_pRoot = newRoot;
     }
 }
@@ -148,12 +148,12 @@ bool BaseBTree<Traits, Mixins...>::insert(Page* page, const value_type& value, R
     if (i < page->size() && equal(page->key(i).getValue(), value))
         return false;
     if (page->isLeaf()) {
-        page->insertAt(i, Node(value, ref));
+        page->insert(i, Node(value, ref));
         return true;
     }
     Page* child = page->child(i);
     if (!insert(child, value, ref)) return false;
-    if (child->isOverflow()) page->splitChild(i);   // el padre arregla al hijo
+    if (child->isOverflow()) page->split(i);   // el padre arregla al hijo
     return true;
 }
 
@@ -182,7 +182,7 @@ bool BaseBTree<Traits, Mixins...>::remove(Page* page, const value_type& value) {
 
     if (page->isLeaf()) {
         if (!found) return false;
-        page->removeAt(i);
+        page->remove(i);
         return true;
     }
     if (found) {
@@ -198,7 +198,7 @@ bool BaseBTree<Traits, Mixins...>::remove(Page* page, const value_type& value) {
 template <typename Traits, template <typename> typename... Mixins>
 auto BaseBTree<Traits, Mixins...>::removeMax(Page* page) -> Node {
     if (page->isLeaf())
-        return page->removeAt(page->size() - 1);
+        return page->remove(page->size() - 1);
     size_t last = page->size();
     Node max = removeMax(page->child(last));
     fixUnderflow(page, last);
@@ -211,11 +211,11 @@ void BaseBTree<Traits, Mixins...>::fixUnderflow(Page* parent, size_t i) {
     Page* c = parent->child(i);
     if (!c->isUnderflow()) return;
     if (i > 0 && parent->child(i - 1)->size() > c->minKeys())
-        parent->borrowFromLeft(i);
+        parent->borrowLeft(i);
     else if (i < parent->size() && parent->child(i + 1)->size() > c->minKeys())
-        parent->borrowFromRight(i);
+        parent->borrowRight(i);
     else
-        parent->mergeChildren(i > 0 ? i - 1 : i);
+        parent->merge(i > 0 ? i - 1 : i);
 }
 
 // ------------------------------- Consultas ----------------------------------
