@@ -17,6 +17,7 @@
 #include "../vector.h"
 #include "../hash_table.h"
 #include "../lists/linked_list.h"
+#include "../lists/deque.h"
 
 /**
  * @brief Vértice del grafo: su dato y la lista de sus aristas.
@@ -81,6 +82,16 @@ protected:
     bool m_directed = false;
     HashTable<HashTableTraits<Vertex, size_t>> m_index;    // Vertex → índice
     Vector<VectorAscTraits<value_type>>        m_vertices; // índice → vértice y sus aristas
+    using Visited = Vector<VectorAscTraits<bool>>;
+
+    /** @brief Un `false` por vértice. */
+    void startVisited(Visited& visited) const {
+        for (size_t i = 0; i < m_vertices.size(); ++i)
+            visited.push_back(false, i);
+    }
+
+    template <typename Func, typename... Args>
+    void dfsVisit(size_t u, Visited& visited, Func& func, Args&... args) const;
 
 public:
     BaseGraph(bool directed = false) : m_directed(directed) {}
@@ -132,6 +143,22 @@ public:
     /** @brief Aristas del vértice `i`. */
     const Edges&  edgesOf(size_t i) const { return m_vertices[i].value().edges; }
 
+    /**
+     * @brief Recorrido en anchura (por niveles) desde `start`, con una `Queue`.
+     *
+     * Llama `func(vertice, args...)` en cada vértice alcanzable; `false` si `start` no existe.
+     */
+    template <typename Func, typename... Args>
+    bool bfs(const Vertex& start, Func func, Args&&... args) const;
+
+    /**
+     * @brief Recorrido en profundidad (recursivo) desde `start`.
+     *
+     * Llama `func(vertice, args...)` en cada vértice alcanzable; `false` si `start` no existe.
+     */
+    template <typename Func, typename... Args>
+    bool dfs(const Vertex& start, Func func, Args&&... args) const;
+
     /** @brief Una línea por vértice: `Lima -> Ica(300) Cusco(1100)`. */
     std::ostream& print_graph(std::ostream& os) const;
 
@@ -180,6 +207,56 @@ size_t BaseGraph<Traits, Mixins...>::edges() const {
         for (const auto& edge : edgesOf(i))
             count += (!m_directed && (size_t)edge.getRef() == i) ? 2 : 1; // lazo: una sola vez
     return m_directed ? count : count / 2;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+template <typename Func, typename... Args>
+bool BaseGraph<Traits, Mixins...>::bfs(const Vertex& start, Func func, Args&&... args) const {
+    std::lock_guard lock(m_mutex);
+    size_t s;
+    if (!indexOf(start, s)) return false;
+    Visited visited;
+    startVisited(visited);
+
+    Queue<DequeTraits<size_t>> queue;
+    visited[s].value() = true;
+    queue.push_back(s, s);
+    while (queue.size() > 0) {
+        size_t u = queue.pop().getValue();
+        func(vertex(u), args...);
+        for (const auto& edge : edgesOf(u)) {
+            size_t v = (size_t)edge.getRef();
+            if (!visited[v].value()) {
+                visited[v].value() = true;
+                queue.push_back(v, v);
+            }
+        }
+    }
+    return true;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+template <typename Func, typename... Args>
+bool BaseGraph<Traits, Mixins...>::dfs(const Vertex& start, Func func, Args&&... args) const {
+    std::lock_guard lock(m_mutex);
+    size_t s;
+    if (!indexOf(start, s)) return false;
+    Visited visited;
+    startVisited(visited);
+    dfsVisit(s, visited, func, args...);
+    return true;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+template <typename Func, typename... Args>
+void BaseGraph<Traits, Mixins...>::dfsVisit(size_t u, Visited& visited, Func& func, Args&... args) const {
+    visited[u].value() = true;
+    func(vertex(u), args...);
+    for (const auto& edge : edgesOf(u)) {
+        size_t v = (size_t)edge.getRef();
+        if (!visited[v].value())
+            dfsVisit(v, visited, func, args...);
+    }
 }
 
 template <typename Traits, template <typename> typename... Mixins>

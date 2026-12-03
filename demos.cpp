@@ -1041,6 +1041,22 @@ void DemoDeque() {
     TestReadFile(stack, "Stack", "stack.txt");
 }
 
+// Imprime un valor seguido de un espacio (para bfs/dfs)
+template <typename T>
+void PrintValue(const T& value, ostream& os) {
+    os << value << " ";
+}
+
+// Recorridos BFS y DFS desde `start`
+template <typename Graph>
+void TestGraphTraversal(const Graph& graph, const typename Graph::Vertex& start) {
+    cout << "BFS desde " << start << ": ";
+    graph.bfs(start, PrintValue<typename Graph::Vertex>, cout);
+    cout << "\nDFS desde " << start << ": ";
+    graph.dfs(start, PrintValue<typename Graph::Vertex>, cout);
+    cout << endl;
+}
+
 // Información básica de un grafo: aristas, vértices, copia y lectura desde archivo
 template <typename Graph>
 void TestGraph(Graph& graph, const string& name, const string& filename) {
@@ -1066,8 +1082,12 @@ void DemoGraph() {
     peru.addEdge("Arequipa", "Cusco", 500);
     peru.addEdge("Arequipa", "Puno", 290);
     peru.addEdge("Cusco", "Puno", 390);
-    peru.addVertex("San Martin");
+    peru.addVertex("San Martin");  // vértice aislado: grafo no conexo
     TestGraph(peru, "Graph<string, int>", "graph_string.txt");
+    TestGraphTraversal(peru, string("Lima"));
+    TestGraphTraversal(peru, string("San Martin"));
+    cout << "BFS desde Tacna (no existe): "
+         << (peru.bfs(string("Tacna"), PrintValue<string>, cout) ? "true" : "false") << "\n\n";
 
     Graph<GraphTraits<TX, TX>> numbers(true);
     numbers.addEdge(1, 2, 7);
@@ -1076,6 +1096,8 @@ void DemoGraph() {
     numbers.addEdge(3, 4, 2);
     numbers.addEdge(4, 1, 5);
     TestGraph(numbers, "Graph<int, int>", "graph_int.txt");
+    TestGraphTraversal(numbers, 1);
+    TestGraphTraversal(numbers, 4);
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original
