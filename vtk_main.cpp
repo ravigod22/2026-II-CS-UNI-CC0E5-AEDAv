@@ -37,9 +37,8 @@ Vector<VectorAscTraits<typename Graph::Vertex>> Camino(const Graph& graph, const
     return path;
 }
 
-int main(int argc, char** argv) {
-    string folder = (argc > 2 && string(argv[1]) == "--png") ? string(argv[2]) + "/" : "";
-
+// Grafos con el camino de A* resaltado
+void VtkGraphs(const string& folder) {
     Graph<GraphTraits<string, TX>> peru;
     peru.addEdge("Lima", "Ica", 300);
     peru.addEdge("Lima", "Huancayo", 310);
@@ -60,8 +59,10 @@ int main(int argc, char** argv) {
     numbers.addEdge(4, 1, 5);
     DrawGraphVtk(numbers, "Graph<int, int>: 4 -> 3", folder.empty() ? "" : folder + "graph_int.png",
                  Camino(numbers, 4, 3));
+}
 
-    // R-Tree: mapa de 100 x 100 con puntos y rectángulos (M = 4)
+// R-Tree: mapa de 100 x 100 con puntos y rectángulos (M = 4)
+void VtkRTree(const string& folder) {
     using Tree = RTree<RTreeTraits<string, double>>;
     using Box  = Tree::Box;
     Tree tree(4);
@@ -80,5 +81,11 @@ int main(int argc, char** argv) {
 
     Box zona(0, 50, 50, 100);
     DrawRTreeVtk(tree, "RTree (M = 4): niveles y busqueda", folder.empty() ? "" : folder + "rtree.png", &zona);
+}
+
+int main(int argc, char** argv) {
+    string folder = (argc > 2 && string(argv[1]) == "--png") ? string(argv[2]) + "/" : "";
+    // VtkGraphs(folder);
+    VtkRTree(folder);
     return 0;
 }
