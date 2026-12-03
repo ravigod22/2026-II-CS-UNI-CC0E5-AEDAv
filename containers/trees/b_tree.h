@@ -84,7 +84,7 @@ protected:
     void printPage(std::ostream& os, const Page* page, const std::string& prefix, bool last, bool root) const;
 
 public:
-    explicit BaseBTree(size_t order = 3) : m_order(order < 3 ? 3 : order) {}
+    BaseBTree(size_t order = 3) : m_order(order < 3 ? 3 : order) {}
     BaseBTree(const BaseBTree& other) : m_order(other.m_order) { this->copy_from(other); }
     BaseBTree(BaseBTree&& other) noexcept : m_order(other.m_order) { *this = std::move(other); }
     virtual ~BaseBTree() { clear(); }
