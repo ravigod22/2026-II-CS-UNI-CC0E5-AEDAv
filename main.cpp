@@ -26,6 +26,7 @@ int main() {
     // DemoPointersToFunctions();
     // DemoBTree();
     // DemoBPlusTree();
-    DemoDeque();
+    // DemoDeque();
+    DemoGraph();
     return 0;
 }

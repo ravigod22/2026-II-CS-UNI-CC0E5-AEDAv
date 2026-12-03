@@ -114,6 +114,7 @@ digraph ArchitectureMap {
         HorizontalTreeLayout [label="HorizontalTreeLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref HorizontalTreeLayout"];
         CircularListLayout   [label="CircularListLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref CircularListLayout"];
         MerkleTreeLayout     [label="MerkleTreeLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref MerkleTreeLayout"];
+        GraphLayout          [label="GraphLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref GraphLayout"];
         VisualGraph          [label="VisualGraph", fillcolor="#ede9fe", color="#7c3aed", URL="\ref VisualGraph"];
         GraphRenderer        [label="GraphRenderer", fillcolor="#ede9fe", color="#7c3aed", URL="\ref GraphRenderer"];
         ConsoleGraphRenderer [label="ConsoleGraphRenderer", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref ConsoleGraphRenderer"];
@@ -121,6 +122,7 @@ digraph ArchitectureMap {
         BaseLayout -> TreeLayout;
         BaseLayout -> CircularListLayout;
         BaseLayout -> MerkleTreeLayout;
+        BaseLayout -> GraphLayout;
         TreeLayout -> VerticalTreeLayout;
         TreeLayout -> HorizontalTreeLayout;
         BaseLayout -> VisualGraph [style=dashed, label="produce"];
@@ -135,9 +137,14 @@ digraph ArchitectureMap {
     GeneralContainer -> BaseHashTable;
     GeneralContainer -> BaseBTree;
     GeneralContainer -> BaseBPlusTree;
+    GeneralContainer -> BaseGraph;
 
     BaseHashTable -> BaseAVLTree [style=dashed, label="usa m_data"];
     BaseHeap -> BaseVector [style=dashed, label="usa m_data"];
+    BaseGraph [label="BaseGraph", shape=box, style="rounded,filled", fillcolor="#fee2e2", color="#dc2626", URL="\ref BaseGraph"];
+    BaseGraph -> BaseHashTable [style=dashed, label="m_index"];
+    BaseGraph -> BaseVector [style=dashed, label="m_vertices"];
+    BaseGraph -> BaseLinkedList [style=dashed, label="aristas"];
     Drawable -> BaseLayout [style=dashed, label="proyecta"];
 }
 @enddot
@@ -154,7 +161,8 @@ digraph ArchitectureMap {
 | **Árboles y montículos** | `BaseBinaryTree`, `BinaryTreeIterator`, `BaseAVLTree`, `BaseHeap`, `MinHeap`, `MaxHeap` | `binary_tree.h`, `avl_tree.h`, `heap.h` |
 | **Árboles B** | `BaseBTree`, `BaseBPlusTree`, `BTreePage`, `BTreeIterator`, `BPlusTreeIterator` | `b_tree.h`, `b_plus_tree.h`, `b_tree_page.h` |
 | **Criptografía y diccionarios** | `BaseMerkleTree`, `DefaultMerkleHasher`, `MerkleProofStep`, `BaseHashTable`, `HashEntry` | `merkle_tree.h`, `hash_table.h` |
-| **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout` | `render.h`, `layouts.h`, `ansi_style.h` |
+| **Grafos** | `BaseGraph`, `GraphVertex`, `GraphTraits` | `graph.h` |
+| **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout`, `GraphLayout` | `render.h`, `layouts.h`, `graph_layout.h`, `ansi_style.h` |
 
 ---
 

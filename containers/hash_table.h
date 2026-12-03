@@ -129,6 +129,9 @@ public:
      */
     bool contains(const Key& key);
 
+    /** @brief Busca `key` sin insertarla y copia su valor en `value`. */
+    bool find(const Key& key, Value& value) const;
+
     /** @brief Elimina todas las entradas de la tabla. */
     void clear() override;
     
@@ -151,6 +154,15 @@ bool BaseHashTable<Traits, Mixins...>::contains(const Key& key) {
     Pair target(key, Value{});
     Pair* pair_found = m_data.find(target);
     return pair_found != nullptr;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+bool BaseHashTable<Traits, Mixins...>::find(const Key& key, Value& value) const {
+    std::lock_guard lock(m_mutex);
+    const Pair* pair_found = m_data.find(Pair(key, Value{}));
+    if (!pair_found) return false;
+    value = pair_found->getValue();
+    return true;
 }
 
 template <typename Traits, template <typename> typename... Mixins>

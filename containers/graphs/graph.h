@@ -1,0 +1,197 @@
+/**
+ * @file graph.h
+ * @ingroup graphs
+ * @brief Grafo genérico y thread-safe: lista de adyacencia con vértices y aristas de cualquier tipo.
+ *
+ * Un `Vertex` con nombre se traduce a un índice con una `HashTable` (solo en la entrada);
+ * por dentro todo trabaja con índices sobre un `Vector`.
+ */
+
+#ifndef __GRAPH_H__
+#define __GRAPH_H__
+#include <ostream>
+#include <istream>
+#include <utility>
+#include "../core/general_container.h"
+#include "../core/mixins.h"
+#include "../vector.h"
+#include "../hash_table.h"
+#include "../lists/linked_list.h"
+
+/**
+ * @brief Vértice del grafo: su dato y la lista de sus aristas.
+ *
+ * Cada nodo de `edges` es una arista: `value` = dato de la arista, `ref` = índice del destino.
+ */
+template <typename V, typename E>
+struct GraphVertex {
+    using Edges = LinkedList<LinkedListAscTraits<E>>;
+    V     value{};
+    Edges edges;
+
+    GraphVertex() = default;
+    GraphVertex(const V& v) : value(v) {}
+
+    /** @brief Formato `valor [(arista,destino),...]`. */
+    friend std::ostream& operator<<(std::ostream& os, const GraphVertex& v) {
+        return os << streamValue(v.value) << " " << v.edges;
+    }
+    friend std::istream& operator>>(std::istream& is, GraphVertex& v) {
+        return is >> streamValue(v.value) >> v.edges;
+    }
+};
+
+/**
+ * @brief Rasgos del grafo.
+ * @tparam V Tipo del vértice (debe compararse con `<=>` y tener `<<` / `>>`).
+ * @tparam E Tipo del dato de la arista (debe tener `<<` / `>>`).
+ */
+template <typename V, typename E>
+struct GraphTraits : public AscendingTraits<GraphVertex<V, E>> {
+    using Vertex          = V;
+    using Edge            = E;
+    using Node            = GeneralNode<GraphVertex<V, E>>;
+    using ForwardIterator = VectorForwardIterator<Node>;
+};
+
+template <typename Traits, template <typename> typename... Mixins>
+class BaseGraph;
+
+/** @brief Grafo con sus mixins. */
+template <typename Traits>
+using Graph = BaseGraph<Traits, Callable, Searchable, Printable, Readable, Drawable>;
+
+/**
+ * @brief Grafo dirigido o no dirigido sobre lista de adyacencia.
+ * @tparam Traits `GraphTraits<V, E>`.
+ * @tparam Mixins Mixins del contenedor.
+ */
+template <typename Traits, template <typename> typename... Mixins>
+class BaseGraph : public GeneralContainer<Traits, Mixins...> {
+public:
+    using Parent  = GeneralContainer<Traits, Mixins...>;
+    using typename Parent::value_type;          // GraphVertex<V, E>
+    using typename Parent::Node;
+    using typename Parent::ForwardIterator;
+    using Vertex  = typename Traits::Vertex;
+    using Edge    = typename Traits::Edge;
+    using Edges   = typename value_type::Edges;
+protected:
+    using Parent::m_mutex;
+    bool m_directed = false;
+    HashTable<HashTableTraits<Vertex, size_t>> m_index;    // Vertex → índice
+    Vector<VectorAscTraits<value_type>>        m_vertices; // índice → vértice y sus aristas
+
+public:
+    BaseGraph(bool directed = false) : m_directed(directed) {}
+    BaseGraph(const BaseGraph& other) : m_directed(other.m_directed) { this->copy_from(other); }
+    BaseGraph(BaseGraph&& other) noexcept : m_directed(other.m_directed) { *this = std::move(other); }
+    virtual ~BaseGraph() { clear(); }
+
+    BaseGraph& operator=(const BaseGraph& other) {
+        if (this != &other) {
+            m_directed = other.m_directed;
+            this->copy_from(other);
+        }
+        return *this;
+    }
+    BaseGraph& operator=(BaseGraph&& other) noexcept {
+        this->move_from(other, [&] {
+            m_directed = other.m_directed;
+            m_index    = std::move(other.m_index);
+            m_vertices = std::move(other.m_vertices);
+        });
+        return *this;
+    }
+
+    /** @brief Agrega un vértice; `false` si ya existía. */
+    bool addVertex(const Vertex& v);
+    /** @brief Agrega la arista `a → b` (y `b → a` si no es dirigido); crea los vértices que falten. */
+    void addEdge(const Vertex& a, const Vertex& b, const Edge& e);
+    /** @brief Busca el índice de `v`. */
+    bool indexOf(const Vertex& v, size_t& i) const { return m_index.find(v, i); }
+    bool contains(const Vertex& v) const { size_t i; return indexOf(v, i); }
+
+    /** @brief Agrega un vértice completo con sus aristas (lo usan la copia y la lectura). */
+    void push_back(const value_type& vertex, Ref ref = 0) override;
+
+    void clear() override {
+        std::lock_guard lock(m_mutex);
+        m_index.clear();
+        m_vertices.clear();
+    }
+
+    bool   directed() const { return m_directed; }
+    /** @brief Número de vértices. */
+    size_t size() const { std::lock_guard lock(m_mutex); return m_vertices.size(); }
+    /** @brief Número de aristas. */
+    size_t edges() const;
+
+    /** @brief Dato del vértice `i`. */
+    const Vertex& vertex(size_t i) const { return m_vertices[i].value().value; }
+    /** @brief Aristas del vértice `i`. */
+    const Edges&  edgesOf(size_t i) const { return m_vertices[i].value().edges; }
+
+    /** @brief Una línea por vértice: `Lima -> Ica(300) Cusco(1100)`. */
+    std::ostream& print_graph(std::ostream& os) const;
+
+    ForwardIterator begin() const override { return m_vertices.begin(); }
+    ForwardIterator end()   const override { return m_vertices.end(); }
+};
+
+template <typename Traits, template <typename> typename... Mixins>
+bool BaseGraph<Traits, Mixins...>::addVertex(const Vertex& v) {
+    std::lock_guard lock(m_mutex);
+    if (contains(v)) return false;
+    size_t i = m_vertices.size();
+    m_index[v] = i;
+    m_vertices.push_back(value_type(v), i);
+    return true;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+void BaseGraph<Traits, Mixins...>::addEdge(const Vertex& a, const Vertex& b, const Edge& e) {
+    std::lock_guard lock(m_mutex);
+    addVertex(a);
+    addVertex(b);
+    size_t ia, ib;
+    indexOf(a, ia);
+    indexOf(b, ib);
+    m_vertices[ia].value().edges.push_back(e, ib);
+    if (!m_directed && ia != ib)
+        m_vertices[ib].value().edges.push_back(e, ia);
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+void BaseGraph<Traits, Mixins...>::push_back(const value_type& vertex, Ref ref) {
+    (void)ref;
+    std::lock_guard lock(m_mutex);
+    if (contains(vertex.value)) return;
+    size_t i = m_vertices.size();
+    m_index[vertex.value] = i;
+    m_vertices.push_back(vertex, i);
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+size_t BaseGraph<Traits, Mixins...>::edges() const {
+    std::lock_guard lock(m_mutex);
+    size_t count = 0;
+    for (size_t i = 0; i < m_vertices.size(); ++i)
+        for (const auto& edge : edgesOf(i))
+            count += (!m_directed && (size_t)edge.getRef() == i) ? 2 : 1; // lazo: una sola vez
+    return m_directed ? count : count / 2;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+std::ostream& BaseGraph<Traits, Mixins...>::print_graph(std::ostream& os) const {
+    std::lock_guard lock(m_mutex);
+    for (size_t i = 0; i < m_vertices.size(); ++i) {
+        os << vertex(i) << " ->";
+        for (const auto& edge : edgesOf(i))
+            os << " " << vertex(edge.getRef()) << "(" << edge.getValue() << ")";
+        os << "\n";
+    }
+    return os;
+}
+
+#endif // __GRAPH_H__

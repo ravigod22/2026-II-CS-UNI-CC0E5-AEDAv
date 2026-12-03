@@ -35,5 +35,7 @@ void DemoBTree();
 void DemoBPlusTree();
 /** @brief Demostración de `Deque`, `Queue` y `Stack`. */
 void DemoDeque();
+/** @brief Demostración del grafo (`Graph`): aristas, dibujo, copia y lectura desde archivo. */
+void DemoGraph();
 
 #endif // __DEMOS_H__

@@ -12,6 +12,13 @@
 #include <type_traits>
 #include "../../types.h" // Ref
 
+/** @brief Para `<<` y `>>`: los `string` van entre comillas para poder leerlos con espacios y comas. */
+template <typename U>
+decltype(auto) streamValue(U& val) {
+    if constexpr (std::is_same_v<std::remove_const_t<U>, std::string>) return std::quoted(val);
+    else return (val);
+}
+
 /**
  * @struct GeneralNode
  * @brief Nodo base que encapsula un valor de tipo `T` y una referencia entera `Ref`.
@@ -43,31 +50,23 @@ public:
     Ref  getRef()   const { return m_ref;   }
     /** @brief Retorna una referencia mutable al valor almacenado. */
     T&   value()          { return m_value; }
+    /** @brief Retorna una referencia de solo lectura al valor almacenado. */
+    const T& value() const { return m_value; }
     /** @brief Retorna una referencia mutable a `m_ref`. */
     Ref& ref()            { return m_ref;   }
 
     using Delim = std::istream::char_type;
 
-private:
-    /** @brief Los `string` van entre comillas para poder leerlos con espacios y comas. */
-    template <typename U>
-    static decltype(auto) elem(U& val) {
-        if constexpr (std::is_same_v<std::remove_const_t<U>, std::string>) return std::quoted(val);
-        else return (val);
-    }
-
-public:
-
     /** @brief Serializa el nodo con formato `(valor,ref)` en un flujo de salida. */
     friend std::ostream &operator <<(std::ostream &os, const GeneralNode<T> &node) {
-        os << "(" << elem(node.m_value) << "," << node.getRef() << ")";
+        os << "(" << streamValue(node.m_value) << "," << node.getRef() << ")";
         return os;
     }
 
     /** @brief Deserializa un nodo con formato `(valor,ref)` desde un flujo de entrada. */
     friend std::istream &operator >>(std::istream &is, GeneralNode<T> &node){
         Delim d;
-        is >> d >> elem(node.m_value) >> d >> node.m_ref >> d;
+        is >> d >> streamValue(node.m_value) >> d >> node.m_ref >> d;
         return is;
     }
 };

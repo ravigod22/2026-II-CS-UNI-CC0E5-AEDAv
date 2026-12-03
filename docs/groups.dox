@@ -22,6 +22,11 @@
  */
 
 /**
+ * @defgroup graphs Grafos
+ * @brief Grafo genérico sobre lista de adyacencia (`BaseGraph`, `GraphVertex`).
+ */
+
+/**
  * @defgroup visualization Visualización y Consola
  * @brief Estilos ANSI, lienzo matricial `Canvas2D`, renderizadores y layouts 2D.
  * @{

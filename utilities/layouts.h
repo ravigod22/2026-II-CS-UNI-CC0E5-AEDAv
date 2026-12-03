@@ -21,5 +21,6 @@
 #include "layouts/horizontal_tree_layout.h"
 #include "layouts/circular_list_layout.h"
 #include "layouts/merkle_tree_layout.h"
+#include "layouts/graph_layout.h"
 
 #endif // __LAYOUTS_H__

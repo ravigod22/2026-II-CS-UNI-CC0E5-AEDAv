@@ -26,6 +26,7 @@
 #include "containers/trees/merkle_tree.h"
 #include "containers/trees/b_tree.h"
 #include "containers/trees/b_plus_tree.h"
+#include "containers/graphs/graph.h"
 #include "utilities/print_colored.h"
 #include "utilities/gotoxy.h"
 #include "utilities/render.h"
@@ -1038,6 +1039,45 @@ void DemoDeque() {
     cout << "pop() (LIFO):   " << stack.pop() << endl;
     cout << "top():          " << stack.top() << endl;
     TestReadFile(stack, "Stack", "stack.txt");
+}
+
+// Información básica de un grafo: aristas, vértices, dibujo y lectura desde archivo
+template <typename Graph>
+void TestGraph(Graph& graph, const string& name, const string& filename) {
+    cout << name << (graph.directed() ? " (dirigido)" : " (no dirigido)")
+         << ": " << graph.size() << " vertices, " << graph.edges() << " aristas\n";
+    graph.print_graph(cout);
+    cout << "Printable: " << graph << endl;
+    graph.draw(GraphLayout{graph.directed()}, ConsoleGraphRenderer(cout));
+    cout << endl;
+    TestReadFile(graph, name, filename);
+
+    Graph copy(graph);
+    Graph moved(std::move(copy));
+    cout << "Copia movida: " << moved.size() << " vertices, " << moved.edges()
+         << " aristas; origen: " << copy.size() << " vertices\n\n";
+}
+
+void DemoGraph() {
+    cout << styled(" █ Pruebas para Graph ").pure_black().bg_bright_yellow() << "\n\n";
+    Graph<GraphTraits<string, TX>> peru;
+    peru.addEdge("Lima", "Ica", 300);
+    peru.addEdge("Lima", "Huancayo", 310);
+    peru.addEdge("Ica", "Arequipa", 700);
+    peru.addEdge("Huancayo", "Cusco", 600);
+    peru.addEdge("Arequipa", "Cusco", 500);
+    peru.addEdge("Arequipa", "Puno", 290);
+    peru.addEdge("Cusco", "Puno", 390);
+    peru.addVertex("San Martin");
+    TestGraph(peru, "Graph<string, int>", "graph_string.txt");
+
+    Graph<GraphTraits<TX, TX>> numbers(true);
+    numbers.addEdge(1, 2, 7);
+    numbers.addEdge(1, 3, 9);
+    numbers.addEdge(2, 4, 10);
+    numbers.addEdge(3, 4, 2);
+    numbers.addEdge(4, 1, 5);
+    TestGraph(numbers, "Graph<int, int>", "graph_int.txt");
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original
