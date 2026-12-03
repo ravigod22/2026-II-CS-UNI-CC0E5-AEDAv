@@ -16,6 +16,30 @@ La biblioteca está diseñada en **C++23** alrededor de un núcleo componible ba
 
 ---
 
+## Proyecto Final
+
+Todo reutiliza el mismo núcleo (`GeneralContainer` + Traits + Mixins), con `std::lock_guard` en cada operación pública.
+
+| Estructura | Qué incluye | Reutiliza | Archivos |
+| :--- | :--- | :--- | :--- |
+| **Árbol B+** | Inserción, borrado, hojas enlazadas, persistencia, concurrencia | `BTreePage` del árbol B | `b_plus_tree.h`, `b_tree_page.h` |
+| **Leer archivo** | Todos los contenedores leen lo que escriben, incluso `string` con espacios y comas | `streamValue()` en `GeneralNode` | `general_node.h` |
+| **Deque, Queue, Stack** | Inserción y extracción O(1) por ambos extremos; `Queue` (FIFO) y `Stack` (LIFO) envuelven un `Deque` | `BaseDoubleLinkedList` | `deque.h` |
+| **Grafo** | Vértice y arista de cualquier tipo, dirigido o no; BFS, DFS y A* con `costo(arista)` y heurística propios; persistencia y concurrencia | `HashTable` (vértice → índice), `Vector`, `LinkedList`, `Queue`, `Heap`, `Stack` | `graph.h` |
+| **R-Tree** | Inserción con split cuadrático (Guttman), búsqueda por zona, persistencia y concurrencia | Patrón de páginas e iterador del árbol B | `r_tree.h`, `r_tree_page.h` |
+| **Visualización VTK** | Grafo con el camino de A* resaltado; R-Tree con los MBR de cada nivel y la zona buscada | — | `vtk_graph.h`, `vtk_rtree.h`, `vtk_main.cpp` |
+
+Ejecutar: `make` (demos en consola) · `make vtk-run` (ventanas VTK) · `./vtk_main --png carpeta` (imágenes).
+
+**Leyenda:**
+- **A\***: búsqueda del camino de menor costo guiada por una heurística; con heurística 0 equivale a Dijkstra.
+- **BFS / DFS**: recorrido en anchura (por niveles) / en profundidad.
+- **FIFO / LIFO**: el primero / el último en entrar es el primero en salir.
+- **MBR**: *Minimum Bounding Rectangle*, el menor rectángulo que encierra a todo lo que está debajo de una entrada.
+- **VTK**: *Visualization Toolkit*, biblioteca de visualización 2D/3D.
+
+---
+
 ## Mapa Arquitectónico Interactivo
 
 Haz clic en cualquier clase del diagrama para navegar directamente a su documentación:
