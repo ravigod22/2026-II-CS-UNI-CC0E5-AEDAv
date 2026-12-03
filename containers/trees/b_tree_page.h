@@ -10,10 +10,6 @@
 #include "../core/general_iterator.h"
 #include "../core/general_container.h"
 
-// ============================================================================
-// 1. Página
-// ============================================================================
-
 /** @brief Página (nodo) de un árbol B: claves, hijos y padre. */
 template <typename T>
 class BTreePage {
@@ -173,10 +169,6 @@ public:
     }
 };
 
-// ============================================================================
-// 2. Iterador (in-order)
-// ============================================================================
-
 /** @brief Iterador en orden: guarda solo la página y el índice actuales. */
 template <typename T>
 class BTreeIterator : public GeneralIterator<BTreeIterator<T>, GeneralNode<T>> {
@@ -228,10 +220,6 @@ public:
         return *this;
     }
 };
-
-// ============================================================================
-// 3. Traits
-// ============================================================================
 
 template <typename T>
 struct BTreeTraits {
