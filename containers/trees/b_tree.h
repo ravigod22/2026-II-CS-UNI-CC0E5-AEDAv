@@ -98,9 +98,13 @@ public:
     void push_back(const value_type& value, Ref ref = 0) override;
     /** @brief Elimina `value`. @return `true` si existía. */
     bool remove(const value_type& value);
-    /** @brief Busca `value`. @return Puntero al nodo, o `nullptr` si no existe. */
-    const Node* find(const value_type& value) const;
-    bool contains(const value_type& value) const { return find(value) != nullptr; }
+    /**
+     * @brief Busca `value` y copia su referencia en `ref`.
+     * @return `true` si existe. Se devuelve una COPIA (no un puntero al nodo): al soltar
+     *         el mutex otro hilo podría mover o borrar el nodo con un split/merge.
+     */
+    bool find(const value_type& value, Ref& ref) const;
+    bool contains(const value_type& value) const { Ref ref; return find(value, ref); }
 
     /** @brief Vacía el árbol. */
     void clear() override {
@@ -221,16 +225,18 @@ void BaseBTree<Traits, Mixins...>::fixUnderflow(Page* parent, size_t i) {
 // ------------------------------- Consultas ----------------------------------
 
 template <typename Traits, template <typename> typename... Mixins>
-auto BaseBTree<Traits, Mixins...>::find(const value_type& value) const -> const Node* {
+bool BaseBTree<Traits, Mixins...>::find(const value_type& value, Ref& ref) const {
     std::lock_guard lock(m_mutex);
     const Page* page = m_pRoot;
     while (page) {
         size_t i = page->findPlace(value, Compare());
-        if (i < page->size() && equal(page->key(i).getValue(), value))
-            return &page->key(i);
+        if (i < page->size() && equal(page->key(i).getValue(), value)) {
+            ref = page->key(i).getRef();   // copia hecha con el mutex tomado
+            return true;
+        }
         page = page->child(i);
     }
-    return nullptr;
+    return false;
 }
 
 template <typename Traits, template <typename> typename... Mixins>

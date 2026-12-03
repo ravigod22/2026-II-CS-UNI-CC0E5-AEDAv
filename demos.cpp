@@ -1044,9 +1044,9 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     cout << "-- PRUEBAS DE BUSQUEDA --\n";
     string keysToFind = "Aa0!";
     for (size_t i = 0; i < keysToFind.size(); ++i) {
-        auto node = tree.find(keysToFind[i]);
+        Ref ref;
         cout << "find('" << keysToFind[i] << "'): ";
-        if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
+        if (tree.find(keysToFind[i], ref)) cout << "encontrado, ref = " << ref << "\n";
         else      cout << "no existe\n";
     }
 
@@ -1060,7 +1060,65 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     TestTreeLifeCycle(tree, treeName, filename);
 }
 
+// Concurrencia: NThreads hilos insertan, buscan y eliminan a la vez sobre el mismo BTree.
+// El mutex de push_back/remove/find evita que se pierdan elementos o se corrompa el árbol.
+void DemoBTreeConcurrency() {
+    cout << "\n";
+    cout << styled(" █ Pruebas de concurrencia para BTree ").pure_black().bg_bright_yellow() << "\n\n";
+
+    const size_t N = 20000;
+    BTree<BTreeAscTraits<TX>> tree(5);
+
+    // 1. Inserción concurrente: cada hilo inserta un subconjunto entrelazado (stride)
+    vector<thread> workers;
+    for (size_t t = 0; t < NThreads; ++t)
+        workers.emplace_back([&tree, t, N]() {
+            for (size_t i = t; i < N; i += NThreads)
+                tree.push_back(TX(i), Ref(i));
+        });
+    for (auto& worker : workers)
+        worker.join();
+
+    TXX expectedSum = TXX(N) * (N - 1) / 2;
+    TXX actualSum = 0;
+    tree.call([](auto& node, TXX& sum) { sum += node.getValue(); }, actualSum);
+
+    cout << "Insercion concurrente: se esperaban " << N << " elementos, el BTree quedo con "
+         << tree.size() << " (altura " << tree.height() << ")" << endl;
+    cout << "  suma esperada = " << expectedSum << ", suma obtenida = " << actualSum << endl;
+
+    // 2. Eliminación y búsqueda al mismo tiempo: unos hilos borran los pares
+    //    mientras otros buscan los impares (que nunca se borran).
+    workers.clear();
+    size_t found[NThreads] = {};
+    for (size_t t = 0; t < NThreads; ++t) {
+        workers.emplace_back([&tree, t, N]() {
+            for (size_t i = 2 * t; i < N; i += 2 * NThreads)
+                tree.remove(TX(i));
+        });
+        workers.emplace_back([&tree, &found, t, N]() {
+            Ref ref;
+            for (size_t i = 2 * t + 1; i < N; i += 2 * NThreads)
+                if (tree.find(TX(i), ref) && ref == Ref(i)) ++found[t];
+        });
+    }
+    for (auto& worker : workers)
+        worker.join();
+
+    size_t totalFound = 0;
+    for (size_t t = 0; t < NThreads; ++t) totalFound += found[t];
+
+    cout << "Eliminacion + busqueda concurrente: quedan " << tree.size() << " de " << N / 2
+         << " esperados; impares encontrados " << totalFound << " de " << N / 2 << endl;
+
+    if (tree.size() == N / 2 && totalFound == N / 2 && actualSum == expectedSum)
+        cout << "  No se perdio ningun elemento: el mutex sincroniza correctamente el BTree" << endl;
+    else
+        cout << "  *** Race condition detectada en el BTree ***" << endl;
+}
+
 void DemoBTree() {
     DemoOneBTree<BTree<BTreeAscTraits<char>>>(3, "BTree ascendente", "btree_asc.txt");
     DemoOneBTree<BTree<BTreeDescTraits<char>>>(5, "BTree descendente", "btree_desc.txt");
+    DemoBTreeConcurrency();
 }
