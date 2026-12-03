@@ -919,12 +919,9 @@ void DemoPointersToFunctions(){
     cout << "Suma (map con enum): " << rpta << endl;
 }
 
-// ---------------------------------------------------------------------------
-// Pruebas universales para árboles (sirven para cualquier contenedor de la 22:
-// solo usan push_back, clear, <<, >>, begin/end, copia y movimiento).
-// ---------------------------------------------------------------------------
+// Pruebas comunes para árboles
 
-// Copia, movimiento, clear y reinserción. 'tree' queda con algunos elementos reinsertados.
+// Copia, movimiento, clear y reinserción
 template <typename Tree>
 void TestTreeCopyAndClear(Tree& tree, const string& treeName) {
 
@@ -962,7 +959,6 @@ void TestTreeCopyAndClear(Tree& tree, const string& treeName) {
 
     cout << "-- PRUEBAS DE CLEAR --\n";
 
-    // Se guardan los 3 primeros elementos para reinsertarlos luego
     Vector<VectorAscTraits<typename Tree::value_type>> saved;
     for (auto& node : tree) {
         if (saved.size() == 3) break;
@@ -989,8 +985,7 @@ void TestEmptyTree() {
     cout << "begin() == end(): " << (emptyTree.begin() == emptyTree.end()) << endl;
 }
 
-// Pruebas comunes a los árboles que se pueden reconstruir desde archivo:
-// escritura, copia/movimiento, clear, lectura desde archivo y árbol vacío.
+// Escritura, copia/movimiento, clear, lectura desde archivo y árbol vacío
 template <typename Tree>
 void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
 
@@ -1019,11 +1014,7 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
     TestEmptyTree<Tree>();
 }
 
-// ---------------------------------------------------------------------------
-// BTree
-// ---------------------------------------------------------------------------
-
-// Datos tomados del MainArbolB.cpp original del profesor (commit 6be9e6b "BTree added")
+// BTree: datos del MainArbolB.cpp original
 static const string BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
 static const string BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
@@ -1034,24 +1025,21 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
 
     Tree tree(order);
     for (size_t i = 0; i < BT_KEYS_INSERT.size(); ++i)
-        tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));     // ref = i*i como en el MainArbolB.cpp original
+        tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));
 
     cout << treeName << ": " << tree.size() << " claves, altura " << tree.height() << "\n";
     tree.print_tree(cout);
     cout << "En orden: " << tree << endl;
 
-    // Recorridos reutilizando las funciones comunes: call, iterador crudo y FirstThat (heredado)
     cout << "-- PRUEBAS DE RECORRIDO --\n";
     TestForwardTraversal(tree, 'm');
 
-    // ApplyFunction (heredado de Applicable) reutilizando AddX; luego rebuild() reordena
     cout << "-- PRUEBAS DE APPLY FUNCTION --\n";
     tree.ApplyFunction(AddX<char>, char(1));
     cout << "Tras ApplyFunction(AddX, 1):  " << tree << endl;
     tree.ApplyFunction(AddX<char>, char(-1));
     cout << "Tras ApplyFunction(AddX, -1): " << tree << endl;
 
-    // Búsqueda y eliminación (propias del BTree)
     cout << "-- PRUEBAS DE BUSQUEDA --\n";
     string keysToFind = "Aa0!";
     for (size_t i = 0; i < keysToFind.size(); ++i) {
@@ -1071,8 +1059,7 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     TestTreeLifeCycle(tree, treeName, filename);
 }
 
-// Concurrencia: NThreads hilos insertan, buscan y eliminan a la vez sobre el mismo BTree.
-// El mutex de push_back/remove/find evita que se pierdan elementos o se corrompa el árbol.
+// NThreads hilos insertan, buscan y eliminan sobre el mismo BTree
 void DemoBTreeConcurrency() {
     cout << "\n";
     cout << styled(" █ Pruebas de concurrencia para BTree ").pure_black().bg_bright_yellow() << "\n\n";
@@ -1080,7 +1067,6 @@ void DemoBTreeConcurrency() {
     const size_t N = 20000;
     BTree<BTreeAscTraits<TX>> tree(5);
 
-    // 1. Inserción concurrente: cada hilo inserta un subconjunto entrelazado (stride)
     vector<thread> workers;
     for (size_t t = 0; t < NThreads; ++t)
         workers.emplace_back([&tree, t, N]() {
@@ -1098,8 +1084,7 @@ void DemoBTreeConcurrency() {
          << tree.size() << " (altura " << tree.height() << ")" << endl;
     cout << "  suma esperada = " << expectedSum << ", suma obtenida = " << actualSum << endl;
 
-    // 2. Eliminación y búsqueda al mismo tiempo: unos hilos borran los pares
-    //    mientras otros buscan los impares (que nunca se borran).
+    // Unos hilos borran los pares mientras otros buscan los impares
     workers.clear();
     size_t found[NThreads] = {};
     for (size_t t = 0; t < NThreads; ++t) {
