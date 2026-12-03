@@ -18,6 +18,7 @@
 #include "containers/lists/double_linked_list.h"
 #include "containers/lists/circular_linked_list.h"
 #include "containers/lists/circular_double_linked_list.h"
+#include "containers/lists/deque.h"
 #include "containers/trees/heap.h"
 #include "containers/trees/binary_tree.h"
 #include "containers/trees/avl_tree.h"
@@ -1010,6 +1011,33 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
     TestReadFile(tree, treeName, filename);
     TestTreeCopyAndClear(tree, treeName);
     TestEmptyTree<Tree>();
+}
+
+void DemoDeque() {
+    cout << styled(" █ Pruebas para Deque, Queue y Stack ").pure_black().bg_bright_yellow() << "\n\n";
+    Deque<DequeTraits<TX>> deque;
+    InsertElements(deque, {{3, 3}, {4, 4}});
+    deque.push_front(2, 2);
+    deque.push_front(1, 1);
+    cout << "Deque:          " << deque << endl;
+    cout << "pop_front():    " << deque.pop_front() << endl;
+    cout << "pop_back():     " << deque.pop_back() << endl;
+    cout << "Deque:          " << deque << endl;
+    TestReadFile(deque, "Deque", "deque.txt");
+
+    Queue<DequeTraits<string>> queue;
+    InsertElements(queue, {{"Lima", 1}, {"Ica", 2}, {"San Juan", 3}});
+    cout << "\nQueue:          " << queue << endl;
+    cout << "pop() (FIFO):   " << queue.pop() << endl;
+    cout << "front():        " << queue.front() << endl;
+    TestReadFile(queue, "Queue", "queue.txt");
+
+    Stack<DequeTraits<string>> stack;
+    InsertElements(stack, {{"Lima", 1}, {"Ica", 2}, {"San Juan", 3}});
+    cout << "\nStack:          " << stack << endl;
+    cout << "pop() (LIFO):   " << stack.pop() << endl;
+    cout << "top():          " << stack.top() << endl;
+    TestReadFile(stack, "Stack", "stack.txt");
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original

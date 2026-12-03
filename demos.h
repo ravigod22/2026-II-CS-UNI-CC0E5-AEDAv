@@ -33,5 +33,7 @@ void DemoPointersToFunctions();
 void DemoBTree();
 /** @brief Demostración del árbol B+ (`BPlusTree`). */
 void DemoBPlusTree();
+/** @brief Demostración de `Deque`, `Queue` y `Stack`. */
+void DemoDeque();
 
 #endif // __DEMOS_H__

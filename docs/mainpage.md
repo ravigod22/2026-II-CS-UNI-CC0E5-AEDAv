@@ -60,12 +60,18 @@ digraph ArchitectureMap {
         BaseDoubleLL       [label="BaseDoubleLinkedList", fillcolor="#d1fae5", color="#059669", URL="\ref BaseDoubleLinkedList"];
         BaseCircularLL     [label="BaseCircularLinkedList", fillcolor="#d1fae5", color="#059669", URL="\ref BaseCircularLinkedList"];
         BaseCircularDLL    [label="BaseCircularDoubleLinkedList", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseCircularDoubleLinkedList"];
+        BaseDeque          [label="BaseDeque", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseDeque"];
+        BaseQueue          [label="BaseQueue", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseQueue"];
+        BaseStack          [label="BaseStack", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseStack"];
         BaseHashTable      [label="BaseHashTable", fillcolor="#d1fae5", color="#059669", URL="\ref BaseHashTable"];
 
         BaseLinkedList -> BaseDoubleLL;
         BaseLinkedList -> BaseCircularLL;
         BaseDoubleLL -> BaseCircularDLL;
         BaseCircularLL -> BaseCircularDLL;
+        BaseDoubleLL -> BaseDeque;
+        BaseDeque -> BaseQueue [style=dashed, label="m_data"];
+        BaseDeque -> BaseStack [style=dashed, label="m_data"];
     }
 
     subgraph cluster_trees {
@@ -144,7 +150,7 @@ digraph ArchitectureMap {
 | :--- | :--- | :--- |
 | **Núcleo** | `IterableCore`, `ContainerCore`, `GeneralContainer`, `BaseView`, `GeneralNode`, `GeneralIterator` | `container_core.h`, `general_container.h`, `mixins.h` |
 | **Secuenciales** | `BaseVector`, `VectorForwardIterator`, `VectorBackwardIterator` | `vector.h` |
-| **Listas enlazadas** | `BaseLinkedList`, `BaseDoubleLinkedList`, `BaseCircularLinkedList`, `BaseCircularDoubleLinkedList` | `linked_list.h`, `double_linked_list.h`, `circular_linked_list.h`, `circular_double_linked_list.h` |
+| **Listas enlazadas** | `BaseLinkedList`, `BaseDoubleLinkedList`, `BaseCircularLinkedList`, `BaseCircularDoubleLinkedList`, `BaseDeque`, `BaseQueue`, `BaseStack` | `linked_list.h`, `double_linked_list.h`, `circular_linked_list.h`, `circular_double_linked_list.h`, `deque.h` |
 | **Árboles y montículos** | `BaseBinaryTree`, `BinaryTreeIterator`, `BaseAVLTree`, `BaseHeap`, `MinHeap`, `MaxHeap` | `binary_tree.h`, `avl_tree.h`, `heap.h` |
 | **Árboles B** | `BaseBTree`, `BaseBPlusTree`, `BTreePage`, `BTreeIterator`, `BPlusTreeIterator` | `b_tree.h`, `b_plus_tree.h`, `b_tree_page.h` |
 | **Criptografía y diccionarios** | `BaseMerkleTree`, `DefaultMerkleHasher`, `MerkleProofStep`, `BaseHashTable`, `HashEntry` | `merkle_tree.h`, `hash_table.h` |

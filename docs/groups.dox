@@ -11,7 +11,7 @@
 
 /**
  * @defgroup lists Listas Enlazadas
- * @brief Listas simples, dobles, circulares y circulares dobles.
+ * @brief Listas simples, dobles, circulares y circulares dobles; deque, cola y pila.
  */
 
 /** @} */
