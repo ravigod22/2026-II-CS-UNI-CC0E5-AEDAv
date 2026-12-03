@@ -919,43 +919,14 @@ void DemoPointersToFunctions(){
     cout << "Suma (map con enum): " << rpta << endl;
 }
 
-// Datos tomados de containers/MainArbolB.cpp (versión original del profesor)
-static const char* BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
-static const char* BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
+// ---------------------------------------------------------------------------
+// Pruebas universales para árboles (sirven para cualquier contenedor de la 22:
+// solo usan push_back, clear, <<, >>, begin/end, copia y movimiento).
+// ---------------------------------------------------------------------------
 
-// Búsqueda y eliminación de algunas claves, mostrando cómo cambia el árbol.
+// Copia, movimiento, clear y reinserción. 'tree' queda con algunos elementos reinsertados.
 template <typename Tree>
-void TestBTreeSearchRemove(Tree& tree, const string& treeName) {
-
-    // --------------------------------------------------
-    // BUSQUEDA
-    // --------------------------------------------------
-
-    cout << "-- PRUEBAS DE BUSQUEDA --\n";
-
-    for (char c : string("Aa0!")) {
-        auto node = tree.find(c);
-        cout << "find('" << c << "'): ";
-        if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
-        else      cout << "no existe\n";
-    }
-
-    // --------------------------------------------------
-    // ELIMINACION
-    // --------------------------------------------------
-
-    cout << "-- PRUEBAS DE ELIMINACION --\n";
-
-    for (int i = 0; i < 3; ++i) {
-        tree.remove(BT_KEYS_REMOVE[i]);
-        cout << treeName << " luego de eliminar '" << BT_KEYS_REMOVE[i] << "':\n";
-        tree.print_tree(cout);
-    }
-}
-
-// Copia, movimiento, clear y reinserción.
-template <typename Tree>
-void TestBTreeCopyAndClear(Tree& tree, const string& treeName) {
+void TestTreeCopyAndClear(Tree& tree, const string& treeName) {
 
     // --------------------------------------------------
     // COPY CONSTRUCTOR
@@ -968,9 +939,9 @@ void TestBTreeCopyAndClear(Tree& tree, const string& treeName) {
     cout << "Arbol original:\n" << tree << endl;
     cout << "Arbol copiado:\n" << copiedTree << endl;
 
-    copiedTree.push_back('#', 30);
+    copiedTree.clear();
 
-    cout << "Arbol copiado luego de insertar '#':\n" << copiedTree << endl;
+    cout << "Arbol copiado luego de clear:\n" << copiedTree << endl;
     cout << "Arbol original (sin cambios):\n" << tree << endl;
 
     // --------------------------------------------------
@@ -979,10 +950,11 @@ void TestBTreeCopyAndClear(Tree& tree, const string& treeName) {
 
     cout << "-- PRUEBAS DE MOVE CONSTRUCTOR --\n";
 
-    Tree movedTree(std::move(copiedTree));
+    Tree sourceTree(tree);
+    Tree movedTree(std::move(sourceTree));
 
     cout << "Arbol movido:\n" << movedTree << endl;
-    cout << "Arbol de origen (queda vacio):\n" << copiedTree << endl;
+    cout << "Arbol de origen (queda vacio):\n" << sourceTree << endl;
 
     // --------------------------------------------------
     // CLEAR AND REINSERTION
@@ -990,50 +962,25 @@ void TestBTreeCopyAndClear(Tree& tree, const string& treeName) {
 
     cout << "-- PRUEBAS DE CLEAR --\n";
 
+    // Se guardan los 3 primeros elementos para reinsertarlos luego
+    Vector<VectorAscTraits<typename Tree::value_type>> saved;
+    for (auto& node : tree) {
+        if (saved.size() == 3) break;
+        saved.push_back(node.getValue(), node.getRef());
+    }
+
     tree.clear();
 
     cout << treeName << " luego de clear:\n" << tree << endl;
 
-    tree.push_back('M', 2);
-    tree.push_back('C', 1);
-    tree.push_back('T', 3);
+    for (size_t i = 0; i < saved.size(); ++i)
+        tree.push_back(saved[i].getValue(), saved[i].getRef());
 
     cout << treeName << " luego de reinsertar:\n" << tree << endl;
-    tree.print_tree(cout);
 }
 
-// Prueba completa: archivo, búsqueda/eliminación, copia/clear, lectura y árbol vacío.
 template <typename Tree>
-void TestBTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
-
-    init_directories();
-    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
-    ofstream of(file_path);
-    of << tree;
-    of.close();
-
-    TestBTreeSearchRemove(tree, treeName);
-    TestBTreeCopyAndClear(tree, treeName);
-
-    // --------------------------------------------------
-    // FILE READING
-    // --------------------------------------------------
-
-    cout << "-- PRUEBAS DE LECTURA --\n";
-
-    Tree loadedTree(tree.order());
-
-    ifstream in(file_path);
-    in >> loadedTree;
-    in.close();
-
-    cout << treeName << " leido desde " << file_path << " (" << loadedTree.size() << " claves):\n"
-         << loadedTree << endl;
-
-    // --------------------------------------------------
-    // EMPTY TREE
-    // --------------------------------------------------
-
+void TestEmptyTree() {
     cout << "-- PRUEBAS DE ARBOL VACIO --\n";
 
     Tree emptyTree;
@@ -1041,6 +988,44 @@ void TestBTreeLifeCycle(Tree& tree, const string& treeName, const string& filena
     cout << "Arbol vacio: " << emptyTree << endl;
     cout << "begin() == end(): " << (emptyTree.begin() == emptyTree.end()) << endl;
 }
+
+// Pruebas comunes a los árboles que se pueden reconstruir desde archivo:
+// escritura, copia/movimiento, clear, lectura desde archivo y árbol vacío.
+template <typename Tree>
+void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filename) {
+
+    init_directories();
+    std::filesystem::path file_path = OUTPUT_DIR_PATH / filename;
+    ofstream of(file_path);
+    of << tree;
+    of.close();
+
+    TestTreeCopyAndClear(tree, treeName);
+
+    // --------------------------------------------------
+    // FILE READING
+    // --------------------------------------------------
+
+    cout << "-- PRUEBAS DE LECTURA --\n";
+
+    Tree loadedTree;
+
+    ifstream in(file_path);
+    in >> loadedTree;
+    in.close();
+
+    cout << treeName << " leido desde " << file_path << ":\n" << loadedTree << endl;
+
+    TestEmptyTree<Tree>();
+}
+
+// ---------------------------------------------------------------------------
+// BTree
+// ---------------------------------------------------------------------------
+
+// Datos tomados de containers/MainArbolB.cpp (versión original del profesor)
+static const char* BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
+static const char* BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
 template <typename Tree>
 void DemoOneBTree(size_t order, const string& treeName, const string& filename) {
@@ -1055,7 +1040,23 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     tree.print_tree(cout);
     cout << "En orden: " << tree << endl;
 
-    TestBTreeLifeCycle(tree, treeName, filename);
+    // Búsqueda y eliminación (propias del BTree)
+    cout << "-- PRUEBAS DE BUSQUEDA --\n";
+    for (char c : string("Aa0!")) {
+        auto node = tree.find(c);
+        cout << "find('" << c << "'): ";
+        if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
+        else      cout << "no existe\n";
+    }
+
+    cout << "-- PRUEBAS DE ELIMINACION --\n";
+    for (int i = 0; i < 3; ++i) {
+        tree.remove(BT_KEYS_REMOVE[i]);
+        cout << treeName << " luego de eliminar '" << BT_KEYS_REMOVE[i] << "':\n";
+        tree.print_tree(cout);
+    }
+
+    TestTreeLifeCycle(tree, treeName, filename);
 }
 
 void DemoBTree() {
