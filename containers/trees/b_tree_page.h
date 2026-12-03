@@ -1,7 +1,7 @@
 /**
  * @file b_tree_page.h
  * @ingroup containers
- * @brief Página del árbol B, su iterador y sus Traits.
+ * @brief Página de los árboles B y B+, el iterador del árbol B y sus Traits.
  */
 
 #ifndef __B_TREE_PAGE_H__
@@ -10,7 +10,7 @@
 #include "../core/general_iterator.h"
 #include "../core/general_container.h"
 
-/** @brief Página (nodo) de un árbol B: claves, hijos y padre. */
+/** @brief Página (nodo) de un árbol B o B+: claves, hijos, padre y siguiente hoja (B+). */
 template <typename T>
 class BTreePage {
 public:
@@ -23,6 +23,7 @@ private:
     Node*    m_keys     = nullptr;
     MySelf** m_children = nullptr;
     MySelf*  m_parent   = nullptr;
+    MySelf*  m_next     = nullptr;
 
     /** @brief Pone `page` como hijo `i` y actualiza su padre. */
     void link(size_t i, MySelf* page) {
@@ -55,6 +56,7 @@ public:
     MySelf*     parent()        const { return m_parent; }
     void        setChild(size_t i, MySelf* page) { link(i, page); }
     void        setParent(MySelf* page)          { m_parent = page; }
+    MySelf*     next()          const { return m_next; }
 
     /** @brief Posición de `page` entre los hijos. */
     size_t childIndex(const MySelf* page) const {
@@ -71,6 +73,18 @@ public:
             size_t mid = lo + (hi - lo) / 2;
             if (comp(m_keys[mid].getValue(), value)) lo = mid + 1;
             else                                     hi = mid;
+        }
+        return lo;
+    }
+
+    /** @brief Primera posición cuya clave es mayor que `value` (búsqueda binaria). */
+    template <typename Compare>
+    size_t upperPlace(const T& value, Compare comp) const {
+        size_t lo = 0, hi = m_size;
+        while (lo < hi) {
+            size_t mid = lo + (hi - lo) / 2;
+            if (comp(value, m_keys[mid].getValue())) hi = mid;
+            else                                     lo = mid + 1;
         }
         return lo;
     }
@@ -164,6 +178,59 @@ public:
         }
         l->m_size += 1 + r->m_size;
         r->m_size = 0;
+        remove(i);
+        delete r;
+    }
+
+    /** @brief B+: divide la hoja `i`; la primera clave de la derecha se copia al padre. */
+    void splitLeaf(size_t i) {
+        MySelf* left  = m_children[i];
+        size_t  mid   = left->m_size / 2;
+        MySelf* right = new MySelf(left->m_capacity);
+
+        right->m_size = left->m_size - mid;
+        for (size_t j = 0; j < right->m_size; ++j)
+            right->m_keys[j] = left->m_keys[mid + j];
+        left->m_size = mid;
+
+        right->m_next = left->m_next;
+        left->m_next  = right;
+        insert(i, right->m_keys[0], right);
+    }
+
+    /** @brief B+: la hoja `i` toma la última clave de la hoja izquierda. */
+    void borrowLeftLeaf(size_t i) {
+        MySelf* c = m_children[i];
+        MySelf* l = m_children[i - 1];
+        for (size_t j = c->m_size; j > 0; --j)
+            c->m_keys[j] = c->m_keys[j - 1];
+        c->m_keys[0] = l->m_keys[l->m_size - 1];
+        ++c->m_size;
+        --l->m_size;
+        m_keys[i - 1] = c->m_keys[0];
+    }
+
+    /** @brief B+: la hoja `i` toma la primera clave de la hoja derecha. */
+    void borrowRightLeaf(size_t i) {
+        MySelf* c = m_children[i];
+        MySelf* r = m_children[i + 1];
+        c->m_keys[c->m_size] = r->m_keys[0];
+        ++c->m_size;
+        for (size_t j = 0; j + 1 < r->m_size; ++j)
+            r->m_keys[j] = r->m_keys[j + 1];
+        --r->m_size;
+        m_keys[i] = r->m_keys[0];
+    }
+
+    /** @brief B+: une las hojas `i` e `i+1`; el separador del padre se descarta. */
+    void mergeLeaves(size_t i) {
+        MySelf* l = m_children[i];
+        MySelf* r = m_children[i + 1];
+        for (size_t j = 0; j < r->m_size; ++j)
+            l->m_keys[l->m_size + j] = r->m_keys[j];
+        l->m_size += r->m_size;
+        l->m_next  = r->m_next;
+        r->m_size  = 0;
         remove(i);
         delete r;
     }

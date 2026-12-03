@@ -24,6 +24,7 @@ int main() {
     // DemoMerkleTree();
     // DemoGotoxy();
     // DemoPointersToFunctions();
-    DemoBTree();
+    // DemoBTree();
+    DemoBPlusTree();
     return 0;
 }

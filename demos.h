@@ -31,5 +31,7 @@ void DemoGotoxy();
 void DemoPointersToFunctions();
 /** @brief Demostración del árbol B (`BTree`): inserción, búsqueda, recorrido, lectura/escritura y eliminación. */
 void DemoBTree();
+/** @brief Demostración del árbol B+ (`BPlusTree`). */
+void DemoBPlusTree();
 
 #endif // __DEMOS_H__

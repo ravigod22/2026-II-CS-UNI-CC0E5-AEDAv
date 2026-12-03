@@ -24,6 +24,7 @@
 #include "containers/hash_table.h"
 #include "containers/trees/merkle_tree.h"
 #include "containers/trees/b_tree.h"
+#include "containers/trees/b_plus_tree.h"
 #include "utilities/print_colored.h"
 #include "utilities/gotoxy.h"
 #include "utilities/render.h"
@@ -1014,12 +1015,12 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
     TestEmptyTree<Tree>();
 }
 
-// BTree: datos del MainArbolB.cpp original
+// Árboles B y B+: datos del MainArbolB.cpp original
 static const string BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
 static const string BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
 template <typename Tree>
-void DemoOneBTree(size_t order, const string& treeName, const string& filename) {
+void DemoSearchTree(size_t order, const string& treeName, const string& filename) {
     cout << "\n";
     cout << styled(" █ Pruebas para " + treeName + " (orden " + to_string(order) + ") ").pure_black().bg_bright_yellow() << "\n\n";
 
@@ -1059,13 +1060,14 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     TestTreeLifeCycle(tree, treeName, filename);
 }
 
-// NThreads hilos insertan, buscan y eliminan sobre el mismo BTree
-void DemoBTreeConcurrency() {
+// NThreads hilos insertan, buscan y eliminan sobre el mismo árbol
+template <typename Tree>
+void TestTreeConcurrency(const string& treeName) {
     cout << "\n";
-    cout << styled(" █ Pruebas de concurrencia para BTree ").pure_black().bg_bright_yellow() << "\n\n";
+    cout << styled(" █ Pruebas de concurrencia para " + treeName + " ").pure_black().bg_bright_yellow() << "\n\n";
 
     const size_t N = 20000;
-    BTree<BTreeAscTraits<TX>> tree(5);
+    Tree tree(5);
 
     vector<thread> workers;
     for (size_t t = 0; t < NThreads; ++t)
@@ -1080,7 +1082,7 @@ void DemoBTreeConcurrency() {
     TXX actualSum = 0;
     tree.call([](auto& node, TXX& sum) { sum += node.getValue(); }, actualSum);
 
-    cout << "Insercion concurrente: se esperaban " << N << " elementos, el BTree quedo con "
+    cout << "Insercion concurrente: se esperaban " << N << " elementos, el " << treeName << " quedo con "
          << tree.size() << " (altura " << tree.height() << ")" << endl;
     cout << "  suma esperada = " << expectedSum << ", suma obtenida = " << actualSum << endl;
 
@@ -1108,13 +1110,19 @@ void DemoBTreeConcurrency() {
          << " esperados; impares encontrados " << totalFound << " de " << N / 2 << endl;
 
     if (tree.size() == N / 2 && totalFound == N / 2 && actualSum == expectedSum)
-        cout << "  No se perdio ningun elemento: el mutex sincroniza correctamente el BTree" << endl;
+        cout << "  No se perdio ningun elemento: el mutex sincroniza correctamente el " << treeName << endl;
     else
-        cout << "  *** Race condition detectada en el BTree ***" << endl;
+        cout << "  *** Race condition detectada en el " << treeName << " ***" << endl;
 }
 
 void DemoBTree() {
-    DemoOneBTree<BTree<BTreeAscTraits<char>>>(3, "BTree ascendente", "btree_asc.txt");
-    DemoOneBTree<BTree<BTreeDescTraits<char>>>(5, "BTree descendente", "btree_desc.txt");
-    DemoBTreeConcurrency();
+    DemoSearchTree<BTree<BTreeAscTraits<char>>>(3, "BTree ascendente", "btree_asc.txt");
+    DemoSearchTree<BTree<BTreeDescTraits<char>>>(5, "BTree descendente", "btree_desc.txt");
+    TestTreeConcurrency<BTree<BTreeAscTraits<TX>>>("BTree");
+}
+
+void DemoBPlusTree() {
+    DemoSearchTree<BPlusTree<BPlusTreeAscTraits<char>>>(3, "BPlusTree ascendente", "bplustree_asc.txt");
+    DemoSearchTree<BPlusTree<BPlusTreeDescTraits<char>>>(5, "BPlusTree descendente", "bplustree_desc.txt");
+    TestTreeConcurrency<BPlusTree<BPlusTreeAscTraits<TX>>>("BPlusTree");
 }
