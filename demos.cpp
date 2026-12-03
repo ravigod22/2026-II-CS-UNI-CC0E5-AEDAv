@@ -1033,8 +1033,8 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     cout << styled(" █ Pruebas para " + treeName + " (orden " + to_string(order) + ") ").pure_black().bg_bright_yellow() << "\n\n";
 
     Tree tree(order);
-    for (int i = 0; BT_KEYS_INSERT[i]; ++i)
-        tree.push_back(BT_KEYS_INSERT[i], Ref(i) * i);     // ref = i*i como en MainArbolB.cpp
+    for (size_t i = 0; BT_KEYS_INSERT[i]; ++i)
+        tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));     // ref = i*i como en MainArbolB.cpp
 
     cout << treeName << ": " << tree.size() << " claves, altura " << tree.height() << "\n";
     tree.print_tree(cout);
@@ -1042,15 +1042,16 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
 
     // Búsqueda y eliminación (propias del BTree)
     cout << "-- PRUEBAS DE BUSQUEDA --\n";
-    for (char c : string("Aa0!")) {
-        auto node = tree.find(c);
-        cout << "find('" << c << "'): ";
+    const char* keysToFind = "Aa0!";
+    for (size_t i = 0; keysToFind[i]; ++i) {
+        auto node = tree.find(keysToFind[i]);
+        cout << "find('" << keysToFind[i] << "'): ";
         if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
         else      cout << "no existe\n";
     }
 
     cout << "-- PRUEBAS DE ELIMINACION --\n";
-    for (int i = 0; i < 3; ++i) {
+    for (size_t i = 0; i < 3; ++i) {
         tree.remove(BT_KEYS_REMOVE[i]);
         cout << treeName << " luego de eliminar '" << BT_KEYS_REMOVE[i] << "':\n";
         tree.print_tree(cout);
