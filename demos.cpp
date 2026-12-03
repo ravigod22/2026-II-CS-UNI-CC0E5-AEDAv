@@ -4,6 +4,7 @@
  * @brief Implementación de las funciones de demostración declaradas en `demos.h`.
  */
 
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <ostream>
@@ -1057,6 +1058,43 @@ void TestGraphTraversal(const Graph& graph, const typename Graph::Vertex& start)
     cout << endl;
 }
 
+// Funciones para A*: costo de una arista y heurísticas
+template <typename T>
+T Identidad(const T& edge) { return edge; }
+
+template <typename V>
+TX SinHeuristica(const V&, const V&) { return 0; }  // con h = 0, A* es Dijkstra
+
+struct Punto { double x, y; };  // posición en km
+
+TX DistanciaKm(const Punto& a, const Punto& b) {
+    double dx = a.x - b.x, dy = a.y - b.y;
+    return (TX)sqrt(dx * dx + dy * dy);  // se trunca: nunca sobreestima
+}
+
+// Arista con dos datos: la prioridad la decide la función de costo
+struct Tramo { TX km, minutos; };
+ostream& operator<<(ostream& os, const Tramo& t) { return os << t.km << "km/" << t.minutos << "min"; }
+TX PorKm(const Tramo& t)      { return t.km; }
+TX PorMinutos(const Tramo& t) { return t.minutos; }
+
+// Ejecuta A* e imprime el camino, el costo y cuántos vértices expandió
+template <typename Graph, typename CostFunc, typename Heuristic>
+void TestAStar(const Graph& graph, const typename Graph::Vertex& from, const typename Graph::Vertex& to,
+               CostFunc costo, Heuristic h, const string& name) {
+    Vector<VectorAscTraits<typename Graph::Vertex>> path;
+    TX total = 0;
+    size_t expanded = 0;
+    cout << name << " " << from << " -> " << to << ": ";
+    if (!graph.aStar(from, to, costo, h, path, total, &expanded)) {
+        cout << "no hay camino (expandio " << expanded << " vertices)\n";
+        return;
+    }
+    for (size_t i = 0; i < path.size(); ++i)
+        cout << (i ? " -> " : "") << path[i].getValue();
+    cout << "  | costo " << total << " | expandio " << expanded << " vertices\n";
+}
+
 // Información básica de un grafo: aristas, vértices, copia y lectura desde archivo
 template <typename Graph>
 void TestGraph(Graph& graph, const string& name, const string& filename) {
@@ -1089,6 +1127,27 @@ void DemoGraph() {
     cout << "BFS desde Tacna (no existe): "
          << (peru.bfs(string("Tacna"), PrintValue<string>, cout) ? "true" : "false") << "\n\n";
 
+    // Heurística euclidiana: coordenadas aproximadas en km (longitud * 108.6, latitud * 111)
+    HashTable<HashTableTraits<string, Punto>> pos;
+    pos["Lima"]       = Punto{-77.04 * 108.6, -12.05 * 111};
+    pos["Ica"]        = Punto{-75.73 * 108.6, -14.07 * 111};
+    pos["Huancayo"]   = Punto{-75.21 * 108.6, -12.07 * 111};
+    pos["Arequipa"]   = Punto{-71.54 * 108.6, -16.41 * 111};
+    pos["Cusco"]      = Punto{-71.97 * 108.6, -13.53 * 111};
+    pos["Puno"]       = Punto{-70.02 * 108.6, -15.84 * 111};
+    pos["San Martin"] = Punto{-76.36 * 108.6,  -6.49 * 111};
+    auto euclidiana = [&pos](const string& a, const string& b) {
+        Punto p{0, 0}, q{0, 0};
+        pos.find(a, p);
+        pos.find(b, q);
+        return DistanciaKm(p, q);
+    };
+    TestAStar(peru, string("Lima"), string("Puno"), Identidad<TX>, SinHeuristica<string>, "Dijkstra");
+    TestAStar(peru, string("Lima"), string("Puno"), Identidad<TX>, euclidiana, "A*      ");
+    TestAStar(peru, string("Lima"), string("San Martin"), Identidad<TX>, euclidiana, "A*      ");
+    TestAStar(peru, string("Lima"), string("Lima"), Identidad<TX>, euclidiana, "A*      ");
+    cout << endl;
+
     Graph<GraphTraits<TX, TX>> numbers(true);
     numbers.addEdge(1, 2, 7);
     numbers.addEdge(1, 3, 9);
@@ -1098,6 +1157,20 @@ void DemoGraph() {
     TestGraph(numbers, "Graph<int, int>", "graph_int.txt");
     TestGraphTraversal(numbers, 1);
     TestGraphTraversal(numbers, 4);
+    TestAStar(numbers, 1, 4, Identidad<TX>, SinHeuristica<TX>, "Dijkstra");
+    TestAStar(numbers, 4, 3, Identidad<TX>, SinHeuristica<TX>, "Dijkstra");
+    cout << endl;
+
+    // Mismo grafo, distinta prioridad: la ruta más corta no es la más rápida
+    Graph<GraphTraits<string, Tramo>> rutas;
+    rutas.addEdge("A", "B", Tramo{100, 120});
+    rutas.addEdge("B", "D", Tramo{100, 120});
+    rutas.addEdge("A", "C", Tramo{150, 60});
+    rutas.addEdge("C", "D", Tramo{150, 60});
+    cout << "Graph<string, Tramo>:\n";
+    rutas.print_graph(cout);
+    TestAStar(rutas, string("A"), string("D"), PorKm, SinHeuristica<string>, "Por km     ");
+    TestAStar(rutas, string("A"), string("D"), PorMinutos, SinHeuristica<string>, "Por minutos");
 }
 
 // Árboles B y B+: datos del MainArbolB.cpp original

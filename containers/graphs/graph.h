@@ -18,6 +18,7 @@
 #include "../hash_table.h"
 #include "../lists/linked_list.h"
 #include "../lists/deque.h"
+#include "../trees/heap.h"
 
 /**
  * @brief Vértice del grafo: su dato y la lista de sus aristas.
@@ -159,6 +160,23 @@ public:
     template <typename Func, typename... Args>
     bool dfs(const Vertex& start, Func func, Args&&... args) const;
 
+    /**
+     * @brief A*: camino de menor costo de `from` a `to`.
+     *
+     * Con `h` = 0 es Dijkstra. Los costos no deben ser negativos y `h` no debe sobreestimar.
+     * @param from Vértice de inicio.
+     * @param to Vértice destino.
+     * @param costo `costo(arista) → C`: define la prioridad.
+     * @param h `h(vertice, destino) → C`: heurística.
+     * @param path Vértices del camino, de `from` a `to`.
+     * @param total Costo del camino.
+     * @param expanded Si no es `nullptr`, cuántos vértices se expandieron.
+     * @return `false` si algún vértice no existe o no hay camino.
+     */
+    template <typename CostFunc, typename Heuristic, typename C>
+    bool aStar(const Vertex& from, const Vertex& to, CostFunc costo, Heuristic h,
+               Vector<VectorAscTraits<Vertex>>& path, C& total, size_t* expanded = nullptr) const;
+
     /** @brief Una línea por vértice: `Lima -> Ica(300) Cusco(1100)`. */
     std::ostream& print_graph(std::ostream& os) const;
 
@@ -257,6 +275,60 @@ void BaseGraph<Traits, Mixins...>::dfsVisit(size_t u, Visited& visited, Func& fu
         if (!visited[v].value())
             dfsVisit(v, visited, func, args...);
     }
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+template <typename CostFunc, typename Heuristic, typename C>
+bool BaseGraph<Traits, Mixins...>::aStar(const Vertex& from, const Vertex& to, CostFunc costo, Heuristic h,
+                                         Vector<VectorAscTraits<Vertex>>& path, C& total, size_t* expanded) const {
+    std::lock_guard lock(m_mutex);
+    path.clear();
+    if (expanded) *expanded = 0;
+    size_t s, t;
+    if (!indexOf(from, s) || !indexOf(to, t)) return false;
+
+    Vector<VectorAscTraits<C>>      g;       // mejor costo conocido desde `from`
+    Vector<VectorAscTraits<size_t>> parent;  // de dónde se llegó
+    Visited known, closed;
+    for (size_t i = 0; i < m_vertices.size(); ++i) {
+        g.push_back(C{}, i);
+        parent.push_back(i, i);
+    }
+    startVisited(known);
+    startVisited(closed);
+
+    Heap<HeapAscTraits<C>> open;             // value = f = g + h, ref = vértice
+    known[s].value() = true;
+    open.push(h(from, to), s);
+    while (open.size() > 0) {
+        size_t u = (size_t)open.pop().getRef();
+        if (closed[u].value()) continue;     // entrada vieja: ya se expandió con menor f
+        closed[u].value() = true;
+        if (expanded) ++*expanded;
+
+        if (u == t) {
+            total = g[t].value();
+            Stack<DequeTraits<size_t>> back;
+            for (size_t v = t; v != s; v = parent[v].value())
+                back.push_back(v, v);
+            back.push_back(s, s);
+            while (back.size() > 0)
+                path.push_back(vertex(back.pop().getValue()), 0);
+            return true;
+        }
+        for (const auto& edge : edgesOf(u)) {
+            size_t v = (size_t)edge.getRef();
+            if (closed[v].value()) continue;
+            C nuevo = g[u].value() + costo(edge.getValue());
+            if (!known[v].value() || nuevo < g[v].value()) {
+                known[v].value()  = true;
+                g[v].value()      = nuevo;
+                parent[v].value() = u;
+                open.push(nuevo + h(vertex(v), to), v);
+            }
+        }
+    }
+    return false;
 }
 
 template <typename Traits, template <typename> typename... Mixins>
