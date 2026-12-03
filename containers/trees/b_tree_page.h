@@ -8,7 +8,7 @@
  * Esta capa no sabe nada de mutex, mixins ni contenedores: eso vive en `b_tree.h`.
  *
  * Reglas (ver `b_tree.h`): orden `m` = máximo `m` hijos (`m-1` claves); toda página
- * excepto la raíz tiene al menos `ceil(m/2) - 1` claves.
+ * excepto la raíz tiene al menos `(m + 1) / 2 - 1` claves.
  */
 
 #ifndef __B_TREE_PAGE_H__
@@ -70,7 +70,7 @@ public:
     bool   empty()  const { return m_size == 0; }
     bool   isLeaf() const { return m_children[0] == nullptr; }
 
-    /** @brief Mínimo de claves permitido en una página que no es raíz: ceil(m/2) - 1. */
+    /** @brief Mínimo de claves permitido en una página que no es raíz: (m + 1) / 2 - 1 (división entera). */
     size_t minKeys()    const { return (m_order + 1) / 2 - 1; }
     /** @brief Hay desborde cuando se llega a `m` claves (el máximo es `m-1`). */
     bool   isOverflow() const { return m_size >= m_order; }

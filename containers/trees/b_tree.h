@@ -13,7 +13,7 @@
  *
  * Contrato:
  *  - Orden `m`: cada página tiene como máximo `m` hijos, es decir `m-1` claves.
- *  - Toda página excepto la raíz tiene como mínimo `ceil(m/2) - 1` claves.
+ *  - Toda página excepto la raíz tiene como mínimo `(m + 1) / 2 - 1` claves.
  *  - Claves únicas: insertar una clave ya existente no hace nada.
  *  - Todas las hojas están a la misma profundidad.
  */
