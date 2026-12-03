@@ -1024,8 +1024,8 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
 // ---------------------------------------------------------------------------
 
 // Datos tomados de containers/MainArbolB.cpp (versión original del profesor)
-static const char* BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
-static const char* BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
+static const string BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
+static const string BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
 template <typename Tree>
 void DemoOneBTree(size_t order, const string& treeName, const string& filename) {
@@ -1033,7 +1033,7 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
     cout << styled(" █ Pruebas para " + treeName + " (orden " + to_string(order) + ") ").pure_black().bg_bright_yellow() << "\n\n";
 
     Tree tree(order);
-    for (size_t i = 0; BT_KEYS_INSERT[i]; ++i)
+    for (size_t i = 0; i < BT_KEYS_INSERT.size(); ++i)
         tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));     // ref = i*i como en MainArbolB.cpp
 
     cout << treeName << ": " << tree.size() << " claves, altura " << tree.height() << "\n";
@@ -1042,8 +1042,8 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
 
     // Búsqueda y eliminación (propias del BTree)
     cout << "-- PRUEBAS DE BUSQUEDA --\n";
-    const char* keysToFind = "Aa0!";
-    for (size_t i = 0; keysToFind[i]; ++i) {
+    string keysToFind = "Aa0!";
+    for (size_t i = 0; i < keysToFind.size(); ++i) {
         auto node = tree.find(keysToFind[i]);
         cout << "find('" << keysToFind[i] << "'): ";
         if (node) cout << "encontrado, ref = " << node->getRef() << "\n";
