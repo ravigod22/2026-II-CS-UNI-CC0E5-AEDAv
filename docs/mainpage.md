@@ -114,7 +114,6 @@ digraph ArchitectureMap {
         HorizontalTreeLayout [label="HorizontalTreeLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref HorizontalTreeLayout"];
         CircularListLayout   [label="CircularListLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref CircularListLayout"];
         MerkleTreeLayout     [label="MerkleTreeLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref MerkleTreeLayout"];
-        GraphLayout          [label="GraphLayout", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref GraphLayout"];
         VisualGraph          [label="VisualGraph", fillcolor="#ede9fe", color="#7c3aed", URL="\ref VisualGraph"];
         GraphRenderer        [label="GraphRenderer", fillcolor="#ede9fe", color="#7c3aed", URL="\ref GraphRenderer"];
         ConsoleGraphRenderer [label="ConsoleGraphRenderer", fillcolor="#ddd6fe", color="#6d28d9", URL="\ref ConsoleGraphRenderer"];
@@ -122,7 +121,6 @@ digraph ArchitectureMap {
         BaseLayout -> TreeLayout;
         BaseLayout -> CircularListLayout;
         BaseLayout -> MerkleTreeLayout;
-        BaseLayout -> GraphLayout;
         TreeLayout -> VerticalTreeLayout;
         TreeLayout -> HorizontalTreeLayout;
         BaseLayout -> VisualGraph [style=dashed, label="produce"];
@@ -162,7 +160,8 @@ digraph ArchitectureMap {
 | **Árboles B** | `BaseBTree`, `BaseBPlusTree`, `BTreePage`, `BTreeIterator`, `BPlusTreeIterator` | `b_tree.h`, `b_plus_tree.h`, `b_tree_page.h` |
 | **Criptografía y diccionarios** | `BaseMerkleTree`, `DefaultMerkleHasher`, `MerkleProofStep`, `BaseHashTable`, `HashEntry` | `merkle_tree.h`, `hash_table.h` |
 | **Grafos** | `BaseGraph`, `GraphVertex`, `GraphTraits` | `graph.h` |
-| **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout`, `GraphLayout` | `render.h`, `layouts.h`, `graph_layout.h`, `ansi_style.h` |
+| **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout` | `render.h`, `layouts.h`, `ansi_style.h` |
+| **Visualización VTK** (`make vtk`) | `DrawGraphVtk`, `FillVtkGraph` | `vtk_graph.h`, `vtk_main.cpp` |
 
 ---
 

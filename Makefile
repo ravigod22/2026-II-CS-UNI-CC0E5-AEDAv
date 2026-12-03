@@ -10,7 +10,9 @@ DOCS_PORT  ?= 8000
 VTK_VER    ?= 9.5
 VTK_INC    := -I/usr/include/vtk-$(VTK_VER)
 VTK_MODS   := CommonCore vtksys CommonDataModel CommonExecutionModel FiltersSources \
-              RenderingCore RenderingOpenGL2 RenderingFreeType InteractionStyle IOImage
+              RenderingCore RenderingOpenGL2 RenderingFreeType InteractionStyle IOImage \
+              InfovisCore InfovisLayout ViewsCore ViewsInfovis \
+              RenderingLabel RenderingContextOpenGL2 FiltersGeneral FiltersCore
 VTK_LIBS   := $(foreach m,$(VTK_MODS),$(if $(filter vtksys,$(m)),-lvtksys-$(VTK_VER),-lvtk$(m)-$(VTK_VER)))
 VTK_TARGET := vtk_main
 VTK_SRCS   := vtk_main.cpp

@@ -59,7 +59,7 @@ class BaseGraph;
 
 /** @brief Grafo con sus mixins. */
 template <typename Traits>
-using Graph = BaseGraph<Traits, Callable, Searchable, Printable, Readable, Drawable>;
+using Graph = BaseGraph<Traits, Callable, Searchable, Printable, Readable>;
 
 /**
  * @brief Grafo dirigido o no dirigido sobre lista de adyacencia.

@@ -1,65 +1,44 @@
 /**
  * @file vtk_main.cpp
- * @brief Prueba de VTK: dibuja una esfera en una ventana.
+ * @ingroup demos
+ * @brief Visualización con VTK de los grafos del repo.
  *
  * Compilar: make vtk    Ejecutar: make vtk-run
- * Sin ventana: ./vtk_main --png salida.png
+ * Sin ventana: ./vtk_main --png carpeta   (guarda un PNG por grafo)
  */
 
 #include <vtkAutoInit.h>
 VTK_MODULE_INIT(vtkRenderingOpenGL2);
 VTK_MODULE_INIT(vtkInteractionStyle);
 VTK_MODULE_INIT(vtkRenderingFreeType);
+VTK_MODULE_INIT(vtkRenderingContextOpenGL2);
 
 #include <string>
-#include <vtkNew.h>
-#include <vtkSphereSource.h>
-#include <vtkPolyDataMapper.h>
-#include <vtkActor.h>
-#include <vtkProperty.h>
-#include <vtkRenderer.h>
-#include <vtkRenderWindow.h>
-#include <vtkRenderWindowInteractor.h>
-#include <vtkWindowToImageFilter.h>
-#include <vtkPNGWriter.h>
+#include "containers/graphs/graph.h"
+#include "utilities/vtk_graph.h"
+
+using namespace std;
 
 int main(int argc, char** argv) {
-    vtkNew<vtkSphereSource> sphere;
-    sphere->SetThetaResolution(32);
-    sphere->SetPhiResolution(32);
+    string folder = (argc > 2 && string(argv[1]) == "--png") ? string(argv[2]) + "/" : "";
 
-    vtkNew<vtkPolyDataMapper> mapper;
-    mapper->SetInputConnection(sphere->GetOutputPort());
+    Graph<GraphTraits<string, TX>> peru;
+    peru.addEdge("Lima", "Ica", 300);
+    peru.addEdge("Lima", "Huancayo", 310);
+    peru.addEdge("Ica", "Arequipa", 700);
+    peru.addEdge("Huancayo", "Cusco", 600);
+    peru.addEdge("Arequipa", "Cusco", 500);
+    peru.addEdge("Arequipa", "Puno", 290);
+    peru.addEdge("Cusco", "Puno", 390);
+    peru.addVertex("San Martin");
+    DrawGraphVtk(peru, "Graph<string, int> (no dirigido)", folder.empty() ? "" : folder + "graph_string.png");
 
-    vtkNew<vtkActor> actor;
-    actor->SetMapper(mapper);
-    actor->GetProperty()->SetColor(0.2, 0.6, 1.0);
-
-    vtkNew<vtkRenderer> renderer;
-    renderer->AddActor(actor);
-    renderer->SetBackground(1.0, 1.0, 1.0);
-
-    vtkNew<vtkRenderWindow> window;
-    window->AddRenderer(renderer);
-    window->SetSize(600, 600);
-    window->SetWindowName("AEDAv - VTK");
-
-    if (argc > 2 && std::string(argv[1]) == "--png") {
-        window->SetOffScreenRendering(1);
-        window->Render();
-        vtkNew<vtkWindowToImageFilter> grab;
-        grab->SetInput(window);
-        grab->Update();
-        vtkNew<vtkPNGWriter> png;
-        png->SetFileName(argv[2]);
-        png->SetInputConnection(grab->GetOutputPort());
-        png->Write();
-        return 0;
-    }
-
-    vtkNew<vtkRenderWindowInteractor> interactor;
-    interactor->SetRenderWindow(window);
-    window->Render();
-    interactor->Start();
+    Graph<GraphTraits<TX, TX>> numbers(true);
+    numbers.addEdge(1, 2, 7);
+    numbers.addEdge(1, 3, 9);
+    numbers.addEdge(2, 4, 10);
+    numbers.addEdge(3, 4, 2);
+    numbers.addEdge(4, 1, 5);
+    DrawGraphVtk(numbers, "Graph<int, int> (dirigido)", folder.empty() ? "" : folder + "graph_int.png");
     return 0;
 }

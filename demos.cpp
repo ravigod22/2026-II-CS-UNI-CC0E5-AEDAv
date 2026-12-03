@@ -1041,15 +1041,13 @@ void DemoDeque() {
     TestReadFile(stack, "Stack", "stack.txt");
 }
 
-// Información básica de un grafo: aristas, vértices, dibujo y lectura desde archivo
+// Información básica de un grafo: aristas, vértices, copia y lectura desde archivo
 template <typename Graph>
 void TestGraph(Graph& graph, const string& name, const string& filename) {
     cout << name << (graph.directed() ? " (dirigido)" : " (no dirigido)")
          << ": " << graph.size() << " vertices, " << graph.edges() << " aristas\n";
     graph.print_graph(cout);
     cout << "Printable: " << graph << endl;
-    graph.draw(GraphLayout{graph.directed()}, ConsoleGraphRenderer(cout));
-    cout << endl;
     TestReadFile(graph, name, filename);
 
     Graph copy(graph);
