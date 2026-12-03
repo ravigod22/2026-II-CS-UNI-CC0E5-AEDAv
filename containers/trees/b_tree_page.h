@@ -1,6 +1,6 @@
 /**
  * @file b_tree_page.h
- * @ingroup containers
+ * @ingroup trees
  * @brief Página de los árboles B y B+, el iterador del árbol B y sus Traits.
  */
 

@@ -1,6 +1,6 @@
 /**
  * @file b_tree.h
- * @ingroup containers
+ * @ingroup trees
  * @brief Árbol B genérico y thread-safe.
  *
  * Orden `m`: máximo `m - 1` claves por página y mínimo `(m + 1) / 2 - 1` (salvo la raíz).

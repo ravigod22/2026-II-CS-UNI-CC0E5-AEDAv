@@ -80,10 +80,19 @@ digraph ArchitectureMap {
         BaseAVLTree        [label="BaseAVLTree", fillcolor="#fde68a", color="#b45309", URL="\ref BaseAVLTree"];
         BaseHeap           [label="BaseHeap", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseHeap"];
         BaseMerkleTree     [label="BaseMerkleTree", fillcolor="#fde68a", color="#b45309", URL="\ref BaseMerkleTree"];
+        BaseBTree          [label="BaseBTree", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseBTree"];
+        BaseBPlusTree      [label="BaseBPlusTree", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseBPlusTree"];
+        BTreePage          [label="BTreePage", fillcolor="#fde68a", color="#b45309", URL="\ref BTreePage"];
+        BTreeIterator      [label="BTreeIterator", fillcolor="#fef3c7", color="#d97706", URL="\ref BTreeIterator"];
+        BPlusTreeIterator  [label="BPlusTreeIterator", fillcolor="#fef3c7", color="#d97706", URL="\ref BPlusTreeIterator"];
 
         BaseBinaryTree -> BaseAVLTree;
         BaseBinaryTree -> BaseMerkleTree;
         BaseBinaryTree -> BinaryTreeIterator [style=dotted, label="itera"];
+        BaseBTree -> BTreePage [style=dashed, label="usa"];
+        BaseBPlusTree -> BTreePage [style=dashed, label="usa"];
+        BaseBTree -> BTreeIterator [style=dotted, label="itera"];
+        BaseBPlusTree -> BPlusTreeIterator [style=dotted, label="itera"];
     }
 
     subgraph cluster_viz {
@@ -118,6 +127,8 @@ digraph ArchitectureMap {
     GeneralContainer -> BaseBinaryTree;
     GeneralContainer -> BaseHeap;
     GeneralContainer -> BaseHashTable;
+    GeneralContainer -> BaseBTree;
+    GeneralContainer -> BaseBPlusTree;
 
     BaseHashTable -> BaseAVLTree [style=dashed, label="usa m_data"];
     BaseHeap -> BaseVector [style=dashed, label="usa m_data"];
@@ -135,6 +146,7 @@ digraph ArchitectureMap {
 | **Secuenciales** | `BaseVector`, `VectorForwardIterator`, `VectorBackwardIterator` | `vector.h` |
 | **Listas enlazadas** | `BaseLinkedList`, `BaseDoubleLinkedList`, `BaseCircularLinkedList`, `BaseCircularDoubleLinkedList` | `linked_list.h`, `double_linked_list.h`, `circular_linked_list.h`, `circular_double_linked_list.h` |
 | **Árboles y montículos** | `BaseBinaryTree`, `BinaryTreeIterator`, `BaseAVLTree`, `BaseHeap`, `MinHeap`, `MaxHeap` | `binary_tree.h`, `avl_tree.h`, `heap.h` |
+| **Árboles B** | `BaseBTree`, `BaseBPlusTree`, `BTreePage`, `BTreeIterator`, `BPlusTreeIterator` | `b_tree.h`, `b_plus_tree.h`, `b_tree_page.h` |
 | **Criptografía y diccionarios** | `BaseMerkleTree`, `DefaultMerkleHasher`, `MerkleProofStep`, `BaseHashTable`, `HashEntry` | `merkle_tree.h`, `hash_table.h` |
 | **Renderizado y layouts** | `GraphRenderer`, `ConsoleGraphRenderer`, `Canvas2D`, `VisualGraph`, `BaseLayout` | `render.h`, `layouts.h`, `ansi_style.h` |
 

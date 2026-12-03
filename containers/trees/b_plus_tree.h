@@ -1,6 +1,6 @@
 /**
  * @file b_plus_tree.h
- * @ingroup containers
+ * @ingroup trees
  * @brief Árbol B+ genérico y thread-safe.
  *
  * Los `(clave, ref)` viven solo en las hojas, enlazadas con `next()`.
