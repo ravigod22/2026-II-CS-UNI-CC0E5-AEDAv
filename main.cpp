@@ -23,6 +23,7 @@ int main() {
     // DemoHashTable();
     // DemoMerkleTree();
     // DemoGotoxy();
-    DemoPointersToFunctions();
+    // DemoPointersToFunctions();
+    DemoBTree();
     return 0;
 }

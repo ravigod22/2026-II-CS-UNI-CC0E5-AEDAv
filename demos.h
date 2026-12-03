@@ -29,5 +29,7 @@ void DemoMerkleTree();
 void DemoGotoxy();
 /** @brief Demostración de punteros a funciones (directo, arreglo y `map`). */
 void DemoPointersToFunctions();
+/** @brief Demostración del árbol B (`BTree`): inserción, búsqueda, recorrido, lectura/escritura y eliminación. */
+void DemoBTree();
 
 #endif // __DEMOS_H__
