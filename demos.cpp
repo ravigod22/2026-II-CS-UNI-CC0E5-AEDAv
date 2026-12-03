@@ -1023,7 +1023,7 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
 // BTree
 // ---------------------------------------------------------------------------
 
-// Datos tomados de containers/MainArbolB.cpp (versión original del profesor)
+// Datos tomados del MainArbolB.cpp original del profesor (commit 6be9e6b "BTree added")
 static const string BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
 static const string BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";
 
@@ -1034,11 +1034,22 @@ void DemoOneBTree(size_t order, const string& treeName, const string& filename) 
 
     Tree tree(order);
     for (size_t i = 0; i < BT_KEYS_INSERT.size(); ++i)
-        tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));     // ref = i*i como en MainArbolB.cpp
+        tree.push_back(BT_KEYS_INSERT[i], Ref(i * i));     // ref = i*i como en el MainArbolB.cpp original
 
     cout << treeName << ": " << tree.size() << " claves, altura " << tree.height() << "\n";
     tree.print_tree(cout);
     cout << "En orden: " << tree << endl;
+
+    // Recorridos reutilizando las funciones comunes: call, iterador crudo y FirstThat (heredado)
+    cout << "-- PRUEBAS DE RECORRIDO --\n";
+    TestForwardTraversal(tree, 'm');
+
+    // ApplyFunction (heredado de Applicable) reutilizando AddX; luego rebuild() reordena
+    cout << "-- PRUEBAS DE APPLY FUNCTION --\n";
+    tree.ApplyFunction(AddX<char>, char(1));
+    cout << "Tras ApplyFunction(AddX, 1):  " << tree << endl;
+    tree.ApplyFunction(AddX<char>, char(-1));
+    cout << "Tras ApplyFunction(AddX, -1): " << tree << endl;
 
     // Búsqueda y eliminación (propias del BTree)
     cout << "-- PRUEBAS DE BUSQUEDA --\n";
