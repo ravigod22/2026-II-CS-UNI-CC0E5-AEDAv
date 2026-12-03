@@ -1012,33 +1012,6 @@ void TestTreeLifeCycle(Tree& tree, const string& treeName, const string& filenam
     TestEmptyTree<Tree>();
 }
 
-// Mismo contenedor con int y con string (con espacios y comas)
-template <template <typename> class Container, template <typename> class Traits>
-void TestReadFileIntString(const string& name) {
-    Container<Traits<TX>> numbers;
-    InsertElements(numbers, {{50, 5}, {20, 2}, {80, 8}, {10, 1}, {30, 3}});
-    TestReadFile(numbers, name + "<int>", name + "_int.txt");
-
-    Container<Traits<string>> words;
-    InsertElements(words, {{"hola mundo", 1}, {"b,c", 2}, {"zeta", 3}, {"arbol", 4}});
-    TestReadFile(words, name + "<string>", name + "_string.txt");
-    cout << endl;
-}
-
-void DemoReadFile() {
-    cout << styled(" █ Leer archivo en todos los contenedores ").pure_black().bg_bright_yellow() << "\n\n";
-    TestReadFileIntString<Vector, VectorAscTraits>("Vector");
-    TestReadFileIntString<LinkedList, LinkedListAscTraits>("LinkedList");
-    TestReadFileIntString<DoubleLinkedList, DoubleLinkedListAscTraits>("DoubleLinkedList");
-    TestReadFileIntString<CircularLinkedList, LinkedListAscTraits>("CircularLinkedList");
-    TestReadFileIntString<CircularDoubleLinkedList, DoubleLinkedListAscTraits>("CircularDoubleLinkedList");
-    TestReadFileIntString<Heap, HeapAscTraits>("Heap");
-    TestReadFileIntString<BinaryTree, BinaryTreeAscTraits>("BinaryTree");
-    TestReadFileIntString<AVLTree, BinaryTreeAscTraits>("AVLTree");
-    TestReadFileIntString<BTree, BTreeAscTraits>("BTree");
-    TestReadFileIntString<BPlusTree, BPlusTreeAscTraits>("BPlusTree");
-}
-
 // Árboles B y B+: datos del MainArbolB.cpp original
 static const string BT_KEYS_INSERT = "D1XJ2xTg8zKL9AhijOPQcEowRSp0NbW567BUfCqrs4FdtYZakHIuvGV3eMylmn";
 static const string BT_KEYS_REMOVE = "DYZakHIUwxVJ203ejOP9Qc8AdtuEop1XvTRghSNbW567BfiCqrs4FGMyzKLlmn";

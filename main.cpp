@@ -25,7 +25,6 @@ int main() {
     // DemoGotoxy();
     // DemoPointersToFunctions();
     // DemoBTree();
-    // DemoBPlusTree();
-    DemoReadFile();
+    DemoBPlusTree();
     return 0;
 }
