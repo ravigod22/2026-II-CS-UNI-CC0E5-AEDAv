@@ -139,9 +139,18 @@ public:
 
     /** @brief Inserta `(value, ref)`; ignora claves repetidas. */
     void push_back(const value_type& value, Ref ref = 0) override;
-    /** @brief Elimina `value`; devuelve `true` si existía. */
+    /**
+     * @brief Elimina `value` de su hoja; si queda con pocas claves, pide prestado o fusiona.
+     * @param value Clave a eliminar.
+     * @return `true` si existía y se eliminó; `false` si no estaba.
+     */
     bool remove(const value_type& value);
-    /** @brief Busca `value` y copia su referencia en `ref`. */
+    /**
+     * @brief Busca `value` bajando hasta su hoja.
+     * @param value Clave a buscar.
+     * @param[out] ref Recibe la referencia de la clave; no se toca si no existe.
+     * @return `true` si la encontró.
+     */
     bool find(const value_type& value, Ref& ref) const;
     bool contains(const value_type& value) const { Ref ref; return find(value, ref); }
 
@@ -150,7 +159,14 @@ public:
      *
      * Baja una sola vez hasta la hoja de `from` y avanza por `next()` hasta pasar `to`:
      * cuesta altura + k (k = claves del rango), sin visitar el resto del árbol.
-     * `from` va antes que `to` en el orden del árbol (en descendente: `range(60, 25)`).
+     * @tparam Func Función que recibe `(Node&, args...)`.
+     * @tparam Args Tipos de los argumentos extra.
+     * @param from Inicio del rango; no necesita existir en el árbol.
+     * @param to Fin del rango; no necesita existir en el árbol.
+     * @param func Se llama una vez por clave, en el orden del árbol.
+     * @param args Argumentos extra para `func` (por ejemplo, `cout`).
+     * @pre `from` va antes que `to` en el orden del árbol (en descendente: `range(60, 25)`);
+     *      si no, devuelve 0.
      * @return Cantidad de claves visitadas.
      */
     template <typename Func, typename... Args>

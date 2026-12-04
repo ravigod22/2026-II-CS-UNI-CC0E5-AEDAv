@@ -79,12 +79,28 @@ public:
         return *this;
     }
 
-    /** @brief Inserta `value` con su rectángulo `b` (se permiten repetidos). */
+    /**
+     * @brief Inserta `value` con su rectángulo `b` (se permiten repetidos).
+     *
+     * Baja por el hijo cuyo MBR crece menos, lo agrega a la hoja y sube ajustando los MBR;
+     * si una página pasa de `M` entradas, se divide (split cuadrático).
+     * @param b Rectángulo del dato; un punto es `Box(x, y)`.
+     * @param value Dato asociado.
+     */
     void insert(const Box& b, const Value& value) { push_back(value_type(b, value)); }
     /** @brief Inserta una entrada (lo usan `insert`, la copia y la lectura). */
     void push_back(const value_type& entry, Ref ref = 0) override;
 
-    /** @brief Llama `func(entrada, args...)` por cada entrada que se cruza con `area`. */
+    /**
+     * @brief Llama `func(entrada, args...)` por cada entrada que se cruza con `area`.
+     *
+     * Solo baja por las páginas cuyo MBR toca `area`; los bordes cuentan como cruce.
+     * @tparam Func Función que recibe `(const RTreeEntry&, args...)`.
+     * @tparam Args Tipos de los argumentos extra.
+     * @param area Zona de búsqueda.
+     * @param func Se llama una vez por entrada encontrada (sin orden fijo).
+     * @param args Argumentos extra para `func` (por ejemplo, `cout`).
+     */
     template <typename Func, typename... Args>
     void search(const Box& area, Func func, Args&&... args) const {
         std::lock_guard lock(m_mutex);
