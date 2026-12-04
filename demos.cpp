@@ -1355,8 +1355,33 @@ void DemoBTree() {
     TestTreeConcurrency<BTree<BTreeAscTraits<TX>>>("BTree");
 }
 
+// Búsqueda por rango del B+: baja una vez y sigue las hojas con next()
+template <typename Tree>
+void TestRange(const Tree& tree, const typename Tree::value_type& from, const typename Tree::value_type& to) {
+    cout << "range(" << from << ", " << to << "): ";
+    size_t n = tree.range(from, to, PrintNode<typename Tree::Node>, cout);
+    cout << " -> " << n << " claves\n";
+}
+
 void DemoBPlusTree() {
     DemoSearchTree<BPlusTree<BPlusTreeAscTraits<char>>>(3, "BPlusTree ascendente", "bplustree_asc.txt");
     DemoSearchTree<BPlusTree<BPlusTreeDescTraits<char>>>(5, "BPlusTree descendente", "bplustree_desc.txt");
+
+    cout << "\n-- PRUEBAS DE RANGO (orden 4) --\n";
+    BPlusTree<BPlusTreeAscTraits<TX>> asc(4);
+    BPlusTree<BPlusTreeDescTraits<TX>> desc(4);
+    TX keys[] = {10, 20, 30, 40, 50, 60, 70, 80, 25, 35};
+    for (TX k : keys) {
+        asc.push_back(k, k * 10);
+        desc.push_back(k, k * 10);
+    }
+    asc.print_tree(cout);
+    TestRange(asc, 25, 60);    // cruza 3 hojas
+    TestRange(asc, 36, 49);    // dentro de una hoja
+    TestRange(asc, 90, 100);   // fuera del árbol
+    asc.remove(50);            // el 50 sigue como separador en la raíz
+    TestRange(asc, 50, 70);
+    desc.print_tree(cout);
+    TestRange(desc, 60, 25);   // descendente: de mayor a menor
     TestTreeConcurrency<BPlusTree<BPlusTreeAscTraits<TX>>>("BPlusTree");
 }

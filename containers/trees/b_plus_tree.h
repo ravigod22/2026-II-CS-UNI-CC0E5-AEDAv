@@ -145,6 +145,17 @@ public:
     bool find(const value_type& value, Ref& ref) const;
     bool contains(const value_type& value) const { Ref ref; return find(value, ref); }
 
+    /**
+     * @brief Llama `func(nodo, args...)` por cada clave entre `from` y `to` (ambas incluidas).
+     *
+     * Baja una sola vez hasta la hoja de `from` y avanza por `next()` hasta pasar `to`:
+     * cuesta altura + k (k = claves del rango), sin visitar el resto del árbol.
+     * `from` va antes que `to` en el orden del árbol (en descendente: `range(60, 25)`).
+     * @return Cantidad de claves visitadas.
+     */
+    template <typename Func, typename... Args>
+    size_t range(const value_type& from, const value_type& to, Func func, Args&&... args) const;
+
     /** @brief Vacía el árbol. */
     void clear() override {
         std::lock_guard lock(m_mutex);
@@ -268,6 +279,27 @@ bool BaseBPlusTree<Traits, Mixins...>::find(const value_type& value, Ref& ref) c
         return true;
     }
     return false;
+}
+
+template <typename Traits, template <typename> typename... Mixins>
+template <typename Func, typename... Args>
+size_t BaseBPlusTree<Traits, Mixins...>::range(const value_type& from, const value_type& to,
+                                               Func func, Args&&... args) const {
+    std::lock_guard lock(m_mutex);
+    size_t count = 0;
+    Page* leaf = findLeaf(from);
+    if (!leaf) return 0;
+    size_t i = leaf->findPlace(from, Compare());   // primera clave >= from
+    while (leaf) {
+        for (; i < leaf->size(); ++i) {
+            if (Compare()(to, leaf->key(i).getValue())) return count;   // se pasó de `to`
+            func(leaf->key(i), args...);
+            ++count;
+        }
+        leaf = leaf->next();   // siguiente hoja, sin subir
+        i = 0;
+    }
+    return count;
 }
 
 template <typename Traits, template <typename> typename... Mixins>
