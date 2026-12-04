@@ -88,6 +88,8 @@ digraph ArchitectureMap {
         BaseQueue          [label="BaseQueue", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseQueue"];
         BaseStack          [label="BaseStack", fillcolor="#a7f3d0", color="#047857", URL="\ref BaseStack"];
         BaseHashTable      [label="BaseHashTable", fillcolor="#d1fae5", color="#059669", URL="\ref BaseHashTable"];
+        VectorIterator     [label="VectorForwardIterator", fillcolor="#d1fae5", color="#059669", URL="\ref VectorForwardIterator"];
+        ListIterator       [label="LinkedListForwardIterator", fillcolor="#d1fae5", color="#059669", URL="\ref LinkedListForwardIterator"];
 
         BaseLinkedList -> BaseDoubleLL;
         BaseLinkedList -> BaseCircularLL;
@@ -96,6 +98,8 @@ digraph ArchitectureMap {
         BaseDoubleLL -> BaseDeque;
         BaseDeque -> BaseQueue [style=dashed, label="m_data"];
         BaseDeque -> BaseStack [style=dashed, label="m_data"];
+        BaseVector -> VectorIterator [style=dotted, label="itera"];
+        BaseLinkedList -> ListIterator [style=dotted, label="itera"];
     }
 
     subgraph cluster_trees {
@@ -115,6 +119,9 @@ digraph ArchitectureMap {
         BTreePage          [label="BTreePage", fillcolor="#fde68a", color="#b45309", URL="\ref BTreePage"];
         BTreeIterator      [label="BTreeIterator", fillcolor="#fef3c7", color="#d97706", URL="\ref BTreeIterator"];
         BPlusTreeIterator  [label="BPlusTreeIterator", fillcolor="#fef3c7", color="#d97706", URL="\ref BPlusTreeIterator"];
+        BaseRTree          [label="BaseRTree", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseRTree"];
+        RTreePage          [label="RTreePage", fillcolor="#fde68a", color="#b45309", URL="\ref RTreePage"];
+        RTreeIterator      [label="RTreeIterator", fillcolor="#fef3c7", color="#d97706", URL="\ref RTreeIterator"];
 
         BaseBinaryTree -> BaseAVLTree;
         BaseBinaryTree -> BaseMerkleTree;
@@ -123,6 +130,32 @@ digraph ArchitectureMap {
         BaseBPlusTree -> BTreePage [style=dashed, label="usa"];
         BaseBTree -> BTreeIterator [style=dotted, label="itera"];
         BaseBPlusTree -> BPlusTreeIterator [style=dotted, label="itera"];
+        BaseRTree -> RTreePage [style=dashed, label="usa"];
+        BaseRTree -> RTreeIterator [style=dotted, label="itera"];
+    }
+
+    subgraph cluster_graphs {
+        label="Grafos";
+        style="rounded,filled";
+        color="#dc2626";
+        fillcolor="#fef2f2";
+        fontname="Sans";
+
+        BaseGraph   [label="BaseGraph", fillcolor="#fee2e2", color="#dc2626", URL="\ref BaseGraph"];
+        GraphVertex [label="GraphVertex", fillcolor="#fecaca", color="#b91c1c", URL="\ref GraphVertex"];
+
+        BaseGraph -> GraphVertex [style=dashed, label="m_vertices"];
+    }
+
+    subgraph cluster_vtk {
+        label="Visualización VTK (make vtk)";
+        style="rounded,filled";
+        color="#0891b2";
+        fillcolor="#ecfeff";
+        fontname="Sans";
+
+        VtkGraph [label="DrawGraphVtk", fillcolor="#cffafe", color="#0e7490", URL="\ref vtk_graph.h"];
+        VtkRTree [label="DrawRTreeVtk", fillcolor="#cffafe", color="#0e7490", URL="\ref vtk_rtree.h"];
     }
 
     subgraph cluster_viz {
@@ -164,13 +197,21 @@ digraph ArchitectureMap {
 
     BaseHashTable -> BaseAVLTree [style=dashed, label="usa m_data"];
     BaseHeap -> BaseVector [style=dashed, label="usa m_data"];
-    BaseGraph [label="BaseGraph", shape=box, style="rounded,filled", fillcolor="#fee2e2", color="#dc2626", URL="\ref BaseGraph"];
     BaseGraph -> BaseHashTable [style=dashed, label="m_index"];
     BaseGraph -> BaseVector [style=dashed, label="m_vertices"];
-    BaseGraph -> BaseLinkedList [style=dashed, label="aristas"];
-    BaseRTree [label="BaseRTree", shape=box, style="rounded,filled", fillcolor="#fef3c7", color="#d97706", URL="\ref BaseRTree"];
-    BaseRTree -> RTreePage [style=dashed, label="páginas"];
-    RTreePage [label="RTreePage", shape=box, style="rounded,filled", fillcolor="#fef3c7", color="#d97706", URL="\ref RTreePage"];
+    GraphVertex -> BaseLinkedList [style=dashed, label="aristas"];
+    BaseGraph -> BaseQueue [style=dashed, label="BFS"];
+    BaseGraph -> BaseHeap [style=dashed, label="A*"];
+    BaseGraph -> BaseStack [style=dashed, label="camino"];
+    BaseGraph -> VtkGraph [style=dashed, label="dibuja"];
+    BaseRTree -> VtkRTree [style=dashed, label="dibuja"];
+
+    GeneralIterator -> VectorIterator [style=dotted, color="#2563eb", label="base CRTP"];
+    GeneralIterator -> ListIterator [style=dotted, color="#2563eb"];
+    GeneralIterator -> BinaryTreeIterator [style=dotted, color="#2563eb"];
+    GeneralIterator -> BTreeIterator [style=dotted, color="#2563eb"];
+    GeneralIterator -> BPlusTreeIterator [style=dotted, color="#2563eb"];
+    GeneralIterator -> RTreeIterator [style=dotted, color="#2563eb"];
     Drawable -> BaseLayout [style=dashed, label="proyecta"];
 }
 @enddot
